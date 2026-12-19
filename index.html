@@ -96,7 +96,10 @@ function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 function toast(t,err){var m=$('msg');m.textContent=t;m.className='msg'+(err?' e':'');m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){m.style.display='none'},err?4000:2200)}
-var API='https://script.google.com/macros/s/AKfycbyH4nZS22Dk3fuAPAakokh0YSMmt7-KD7kCyzT8qaRRdD-1snN_zRwn5MUJiStTo_Ej/exec',ACT={sellerUsers:'seller_users',sellerLogin:'seller_login',sellerCatalog:'seller_catalog',sellerPush:'seller_push',sellerMyCarts:'seller_mine'};
+// הלבשה: כתובת השרת מגיעה מהקישור (?s=מזהה הפריסה) ונשמרת בטלפון; בלי פרמטר – השרת האחרון / ברירת המחדל
+var DEF_S='AKfycbyH4nZS22Dk3fuAPAakokh0YSMmt7-KD7kCyzT8qaRRdD-1snN_zRwn5MUJiStTo_Ej';
+(function(){try{var q=new URLSearchParams(location.search).get('s');if(q&&/^AKfy[\w-]{20,}$/.test(q)){if(localStorage.getItem('sel_srv')!==q){['sel_ses','sel_cat','sel_cart'].forEach(function(k){localStorage.removeItem(k)})}localStorage.setItem('sel_srv',q);history.replaceState(null,'',location.pathname)}}catch(e){}})();
+var API='https://script.google.com/macros/s/'+((function(){try{return localStorage.getItem('sel_srv')}catch(e){return null}})()||DEF_S)+'/exec',ACT={sellerUsers:'seller_users',sellerLogin:'seller_login',sellerCatalog:'seller_catalog',sellerPush:'seller_push',sellerMyCarts:'seller_mine'};
 function runErr(t){if(/הכניסה פגה/.test(t)){S={ses:'',user:''};ls('sel_ses',null);show('login');loadUsers()}toast(t,1)}
 function run(fn,args,ok){fetch(API,{method:'POST',body:JSON.stringify({action:ACT[fn],args:args})}).then(function(r){return r.json()}).then(function(r){if(!r||!r.ok)return runErr(r&&r.error||'שגיאה מהשרת');ok(r.data)}).catch(function(e){runErr('אין חיבור לשרת – בדוק אינטרנט ונסה שוב')})}
 function show(id){['login','shop','cart','mine'].forEach(function(x){$(x).classList.toggle('hide',x!==id)});var li=id!=='login';$('bCart').classList.toggle('hide',!li);$('bMine').classList.toggle('hide',!li)}
