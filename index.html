@@ -65,6 +65,7 @@ button{font:inherit;cursor:pointer}
   <div class="row"><button class="scan" id="bScan">📷 סריקת ברקוד</button></div>
   
   <div class="qrow" id="qRow"><input id="q" type="search" enterkeyhint="search" placeholder="חיפוש: דגם / מק&quot;ט / ברקוד"><button class="ent" id="bEnt" title="Enter">⏎</button></div>
+  <div class="row hide" id="brRow"><select id="branch"></select></div>
   <div class="row" id="fRow"><select id="brand"><option value="">כל החברות</option></select><button class="szb" id="bSz">📏 מידה</button></div>
   <div class="cnt" id="info"></div><div id="res"></div>
  </section>
@@ -115,7 +116,7 @@ $('bLogin').onclick=function(){if(!pickUser)return toast('בחר את שמך',1)
 $('code').addEventListener('keydown',function(e){if(e.key==='Enter')$('bLogin').click()});
 // ---- קטלוג ----
 function start(){$('hd').textContent='דף מוכרן · '+S.user;show('shop');cart=ls('sel_cart')||[];badge();var c=ls('sel_cat');if(c&&c.items){useCat(c)}$('info').textContent=c?'':'טוען קטלוג…';
- run('sellerCatalog',[S.ses,c&&c.version||''],function(r){if(!r.ok)return toast(r.error,1);amtOk(!!r.amt);if(r.same)return;useCat(r);ls('sel_cat',r)})}
+ run('sellerCatalog',[S.ses,c&&c.version||''],function(r){if(!r.ok)return toast(r.error,1);amtOk(!!r.amt);brSet(r.branches||[],r.ubranch||'');if(r.same)return;useCat(r);ls('sel_cat',r)})}
 function useCat(c){C=c;F=c.fields;byBc={};var br={};c.items.forEach(function(it){byBc[String(it[F.bc])]=it;if(it[F.brand])br[it[F.brand]]=1});
  var sel=$('brand').value;$('brand').innerHTML='<option value="">כל החברות</option>'+Object.keys(br).sort().map(function(b){return'<option>'+esc(b)+'</option>'}).join('');$('brand').value=sel;render()}
 function render(){if(!C)return;var Q=norm($('q').value),B=$('brand').value,E=szFrom;
@@ -136,7 +137,10 @@ function groupHtml(gr){gr.sort(function(a,b){return(a.eu||999)-(b.eu||999)});var
 $('res').onclick=function(e){if(e.target.id==='bMore'){lim+=40;var y=window.scrollY;render();window.scrollTo(0,y);return}var b=e.target.closest('[data-bc]');if(b)openItem(b.dataset.bc)};
 $('q').addEventListener('input',function(){if(mode==='amt')return;clearTimeout(render.t);render.t=setTimeout(render,250)});$('brand').onchange=function(){render();if(!$('szP').classList.contains('hide'))szDraw()};
 var mode='search';
-var AMT=false;function amtOk(on){AMT=on;$('q').placeholder=on?'חיפוש: דגם / מק"ט / ברקוד · או סכום ⏎':'חיפוש: דגם / מק"ט / ברקוד'}
+var AMT=false;
+function brSet(list,ub){var row=$('brRow'),sel=$('branch');if(ub||list.length<2){row.classList.add('hide');sel.innerHTML='';sel.dataset.fixed=ub||list[0]||'';return}
+ var cur=ls('sel_branch')||'';sel.dataset.fixed='';sel.innerHTML='<option value="">🏬 בחר סניף…</option>'+list.map(function(b){return'<option'+(b===cur?' selected':'')+'>'+esc(b)+'</option>'}).join('');row.classList.remove('hide')}
+function curBranch(){var sel=$('branch');return sel.dataset.fixed||sel.value||''}function amtOk(on){AMT=on;$('q').placeholder=on?'חיפוש: דגם / מק"ט / ברקוד · או סכום ⏎':'חיפוש: דגם / מק"ט / ברקוד'}
 function isGen(it){return /^כללי/.test(String(it[F.model]||''))}
 function setMode(m){mode=m;$('mSearch').classList.toggle('on',m==='search');$('mAmt').classList.toggle('on',m==='amt');var q=$('q');q.value='';
  $('qRow').classList.toggle('amt',m==='amt');q.placeholder=m==='amt'?'סכום ב-₪ ואז ⏎':'חיפוש: דגם / מק"ט / ברקוד';q.setAttribute('inputmode',m==='amt'?'decimal':'search');q.setAttribute('enterkeyhint',m==='amt'?'done':'search');
@@ -198,8 +202,9 @@ function renderCart(){var t=0;$('items').innerHTML=cart.length?cart.map(function
 $('items').onclick=function(e){var b=e.target.closest('button');if(!b)return;var i=Number(b.dataset.d!=null?b.dataset.d:b.dataset.p);if(b.dataset.p!=null)cart[i].qty++;else{cart[i].qty--;if(cart[i].qty<1)cart.splice(i,1)}ls('sel_cart',cart);badge();renderCart()};
 $('bCart').onclick=function(){renderCart();show('cart')};$('bBack').onclick=$('bBack2').onclick=function(){show('shop')};
 $('bSend').onclick=function(){if(!cart.length)return toast('הסל ריק',1);var c=$('cust').value.trim(),p=$('phone').value.trim();if(!c&&!p)return toast('חובה שם לקוח או טלפון',1);
- $('bSend').disabled=true;run('sellerPush',[S.ses,{items:cart,customer:c,phone:p,note:$('note').value.trim()}],function(r){$('bSend').disabled=false;if(!r.ok)return toast(r.error,1);
- cart=[];ls('sel_cart',cart);badge();$('cust').value=$('phone').value=$('note').value='';show('shop');toast('✔ סל '+r.no+' נשלח לקופה ('+r.total+' ₪). שם הלקוח יופיע לקופאי.')})};
+ if(!$('brRow').classList.contains('hide')&&!$('branch').value)return toast('בחר סניף (למעלה במסך החיפוש)',1);
+ $('bSend').disabled=true;run('sellerPush',[S.ses,{items:cart,customer:c,phone:p,note:$('note').value.trim(),branch:curBranch()}],function(r){$('bSend').disabled=false;if(!r.ok)return toast(r.error,1);
+ cart=[];ls('sel_cart',cart);badge();$('cust').value=$('phone').value=$('note').value='';show('shop');toast('✔ סל '+r.no+' נשלח לקופה ('+r.total+' ₪'+(r.branch?' · '+r.branch:'')+'). שם הלקוח יופיע לקופאי.')})};
 $('bMine').onclick=function(){show('mine');$('mineList').textContent='טוען…';run('sellerMyCarts',[S.ses],function(l){$('mineList').innerHTML=l.length?l.map(function(x){return'<div><b>סל '+x.no+'</b> · '+esc(x.customer||x.phone)+' · '+x.total+' ₪ · <b>'+esc(x.status)+'</b>'+(x.doc?' · CR-'+esc(x.doc):'')+'<br><span class="sub">'+new Date(x.at).toLocaleString('he-IL')+'</span></div>'}).join(''):'אין סלים עדיין.'})};
 // ---- סריקה מתמונה (גוגל לא מאפשרת מצלמה חיה בדף הזה) ----
 var det=null;
@@ -230,5 +235,6 @@ $('snap').onchange=async function(){var f=this.files&&this.files[0];if(!f)return
  $('bScan').disabled=false;$('bScan').textContent='📷 סריקת ברקוד'};
 $('bOut').onclick=function(){S={ses:'',user:''};ls('sel_ses',null);$('hd').textContent='דף מוכרן';show('login');loadUsers()};
 // ---- התחלה ----
+$('branch').onchange=function(){ls('sel_branch',this.value)};
 var saved=ls('sel_ses');if(saved&&saved.ses){S=saved;start()}else{show('login');loadUsers()}
 </script></body></html>
