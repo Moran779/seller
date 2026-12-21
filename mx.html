@@ -45,11 +45,21 @@ main{padding:8px 8px 90px}
 .cnt{color:#5b6b7b;text-align:center;padding:20px}
 .hide{display:none!important}
 .sync{font-size:12px;opacity:.85}
+.gw{overflow:auto;background:#fff;border-radius:12px;box-shadow:0 1px 3px #0001;-webkit-overflow-scrolling:touch}
+table.mt{border-collapse:separate;border-spacing:0;font-size:14px}
+.mt th,.mt td{border-bottom:1px solid #e6ebf1;border-left:1px solid #eef2f6;padding:3px;text-align:center}
+.mt thead th{position:sticky;top:0;background:#24486e;color:#fff;z-index:2;min-width:56px;height:36px;font-size:15px;direction:ltr}
+.mt th.mn{position:sticky;right:0;z-index:1;background:#f8fafc;text-align:right;min-width:120px;max-width:150px;font-size:13px;padding:4px 6px;direction:rtl}
+.mt thead th.mn{z-index:3;background:#24486e;color:#fff}
+.mt th.mn small{display:block;color:#5b6b7b;font-weight:normal;font-size:11px}
+.mt td.e{background:#f3f5f8}.mt td.tot{font-weight:bold;color:#0b4a2a;background:#f8fafc;min-width:44px}
+.mt .t{min-height:50px;width:100%;min-width:52px;border-radius:10px;padding:2px}
+.mt .t .q{font-size:21px}.mt .t .b{font-size:9px}
 .hint{margin-top:6px;font-size:13px;text-align:center;background:#fff1;border-radius:8px;padding:4px}
 .t.pre{background:#dcfce7;border-color:#16a34a}.t.fd{animation:fd .35s}@keyframes fd{0%{background:#fecaca}100%{background:#f8fafc}}
 </style></head><body>
 <header id="hd" class="hide">
- <div class="hr"><b id="who">מטריצה</b><span class="sync" id="sync"></span><button id="bWin" title="נגיעה במידה פותחת חלון הזנה (−10 / +10 / כמות מדויקת / הזמנה)">🪟 חלון הזנה</button><button id="bRe" title="רענון">🔄</button><button id="bOut" title="יציאה">🚪</button></div>
+ <div class="hr"><b id="who">מטריצה</b><span class="sync" id="sync"></span><button id="bGrid" title="מעבר בין כרטיסים לתצוגת מטריצה (טבלה עם גלילה לצדדים)">▦ מטריצה</button><button id="bWin" title="נגיעה במידה פותחת חלון הזנה (−10 / +10 / כמות מדויקת / הזמנה)">🪟 הזנה</button><button id="bRe" title="רענון">🔄</button><button id="bOut" title="יציאה">🚪</button></div>
  <div class="sr"><select id="view"></select></div>
  <div class="sr"><input id="q" type="search" placeholder="חיפוש דגם…" autocomplete="off"></div>
  <div class="hint" id="hint"></div>
@@ -65,7 +75,7 @@ main{padding:8px 8px 90px}
 var DEF_S='AKfycbyH4nZS22Dk3fuAPAakokh0YSMmt7-KD7kCyzT8qaRRdD-1snN_zRwn5MUJiStTo_Ej';
 (function(){try{var q=new URLSearchParams(location.search).get('s');if(q&&/^AKfy[\w-]{20,}$/.test(q)){if(localStorage.getItem('mxp_srv')!==q){['mxp_ses','mxp_view'].forEach(function(k){localStorage.removeItem(k)})}localStorage.setItem('mxp_srv',q);history.replaceState(null,'',location.pathname)}}catch(e){}})();
 var API='https://script.google.com/macros/s/'+((function(){try{return localStorage.getItem('mxp_srv')}catch(e){return null}})()||DEF_S)+'/exec';
-var S={ses:'',user:''},V=null,pick='',win=!!ls('mxp_win'),cur=null,busy=0;
+var S={ses:'',user:''},V=null,pick='',win=!!ls('mxp_win'),grid=!!ls('mxp_grid'),cur=null,busy=0;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
@@ -96,9 +106,25 @@ function load(id){ls('mxp_view',id);$('list').innerHTML='<div class="cnt">טוע
 function setMode(){$('bWin').classList.toggle('on',win);$('hint').textContent=win?'🪟 חלון הזנה: נגיעה במידה פותחת חלון':'✋ נגיעה = +1 · נגיעה כפולה = −1'}
 $('bWin').onclick=function(){win=!win;ls('mxp_win',win||null);setMode();toast(win?'🪟 חלון הזנה – נגיעה במידה פותחת חלון':'✋ נגיעה = +1, נגיעה כפולה = −1')};
 setMode();
+// תצוגת מטריצה (המשתמש 21.12): דגמים בשורות, מידות בעמודות, גלילה לצדדים; שם הדגם וכותרות המידות נשארים במקום
+function setGrid(){$('bGrid').classList.toggle('on',grid);$('bGrid').textContent=grid?'▤ כרטיסים':'▦ מטריצה'}
+$('bGrid').onclick=function(){tapFlush();grid=!grid;ls('mxp_grid',grid||null);setGrid();if(V)render()};
+setGrid();
+window.addEventListener('resize',function(){fitGrid()});
+function fitGrid(){var g=document.querySelector('.gw');if(g)g.style.maxHeight=Math.max(240,window.innerHeight-$('hd').offsetHeight-24)+'px'}
+function szVal(a){var t=String(a||'').replace(/⅓/,'.33').replace(/⅔/,'.67').replace(/½/,'.5').replace(/[^\d.]/g,'');var n=parseFloat(t);return /^\d/.test(String(a).trim())&&!isNaN(n)?n:null}
 function tot(r){return r.cells.reduce(function(a,c){return a+(Number(c.q)||0)},0)}
-function tileHtml(c,ri,ci){return'<button class="t" data-r="'+ri+'" data-c="'+ci+'">'+(c.o?'<span class="o">📦'+c.o+'</span>':'')+'<span class="a">'+esc(c.a)+'</span>'+(c.b?'<span class="b">'+esc(c.b)+'</span>':'')+'<span class="q'+(c.q===null?' z':c.q<0?' n':'')+'">'+(c.q===null?'–':c.q)+'</span></button>'}
-function render(){var Q=$('q').value.trim().toUpperCase(),h='';
+function tileHtml(c,ri,ci){if(grid)return'<button class="t" data-r="'+ri+'" data-c="'+ci+'">'+(c.o?'<span class="o">📦'+c.o+'</span>':'')+(c.b?'<span class="b">'+esc(c.b)+'</span>':'')+'<span class="q'+(c.q===null?' z':c.q<0?' n':'')+'">'+(c.q===null?'–':c.q)+'</span></button>';
+ return'<button class="t" data-r="'+ri+'" data-c="'+ci+'">'+(c.o?'<span class="o">📦'+c.o+'</span>':'')+'<span class="a">'+esc(c.a)+'</span>'+(c.b?'<span class="b">'+esc(c.b)+'</span>':'')+'<span class="q'+(c.q===null?' z':c.q<0?' n':'')+'">'+(c.q===null?'–':c.q)+'</span></button>'}
+function renderGrid(){var Q=$('q').value.trim().toUpperCase(),rows=[],cols=[],seen={};
+ V.rows.forEach(function(r,ri){if(Q&&(r.name+' '+r.style).toUpperCase().indexOf(Q)<0)return;rows.push(ri);r.cells.forEach(function(c){if(!(c.a in seen)){seen[c.a]=cols.length;cols.push(c.a)}})});
+ if(!rows.length){$('list').innerHTML='<div class="cnt">אין דגמים'+(Q?' שמתאימים לחיפוש':' בתצוגה')+'.</div>';return}
+ var ord=cols.map(function(a,i){return{a:a,v:szVal(a),i:i}});ord.sort(function(x,y){return x.v!==null&&y.v!==null?x.v-y.v:x.v!==null?-1:y.v!==null?1:x.i-y.i});cols=ord.map(function(x){return x.a});
+ var h='<div class="gw"><table class="mt"><thead><tr><th class="mn">דגם</th>'+cols.map(function(a){return'<th>'+esc(a)+'</th>'}).join('')+'<th>סה"כ</th></tr></thead><tbody>';
+ rows.forEach(function(ri){var r=V.rows[ri],at={};r.cells.forEach(function(c,ci){at[c.a]=ci});
+  h+='<tr><th class="mn">'+esc(r.name)+'<small>'+esc(r.style||(r.free?'בלי ברקוד':''))+'</small></th>'+cols.map(function(a){var ci=at[a];return ci==null?'<td class="e"></td>':'<td>'+tileHtml(r.cells[ci],ri,ci)+'</td>'}).join('')+'<td class="tot" id="tt'+ri+'">'+tot(r)+'</td></tr>'});
+ $('list').innerHTML=h+'</tbody></table></div>';fitGrid()}
+function render(){if(grid)return renderGrid();var Q=$('q').value.trim().toUpperCase(),h='';
  V.rows.forEach(function(r,ri){if(Q&&(r.name+' '+r.style).toUpperCase().indexOf(Q)<0)return;
   h+='<div class="card"><div class="ch">'+(r.img?'<img src="'+esc(r.img)+'" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">':'')+'<div class="nm"><b>'+esc(r.name)+'</b><small>'+esc(r.style||(r.free?'בלי ברקוד':''))+'</small></div><div class="tt">סה"כ<b id="tt'+ri+'">'+tot(r)+'</b></div></div>'+
    '<div class="g">'+r.cells.map(function(c,ci){return tileHtml(c,ri,ci)}).join('')+'</div></div>'});
