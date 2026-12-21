@@ -2,7 +2,7 @@
 <html dir="rtl" lang="he"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#24486e">
-<title>ספירת מלאי</title>
+<title>טיפול במטריצה</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:Arial,sans-serif;background:#eef2f6;color:#16324f;font-size:16px;overscroll-behavior-y:contain}
@@ -25,7 +25,6 @@ main{padding:8px 8px 90px}
 .t .o{position:absolute;top:2px;left:3px;font-size:10px;font-weight:bold;color:#b45309}
 .t.fl{animation:fl .35s}@keyframes fl{0%{background:#bbf7d0}100%{background:#f8fafc}}
 .t.pend .q{opacity:.5}
-.fast .t{border-color:#f59e0b}
 .ov{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end;justify-content:center}
 .sh{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom))}
 .sh h3{margin:0;font-size:18px}.sh .sub{color:#5b6b7b;font-size:14px;margin:2px 0 8px;direction:rtl}
@@ -46,13 +45,16 @@ main{padding:8px 8px 90px}
 .cnt{color:#5b6b7b;text-align:center;padding:20px}
 .hide{display:none!important}
 .sync{font-size:12px;opacity:.85}
+.hint{margin-top:6px;font-size:13px;text-align:center;background:#fff1;border-radius:8px;padding:4px}
+.t.pre{background:#dcfce7;border-color:#16a34a}.t.fd{animation:fd .35s}@keyframes fd{0%{background:#fecaca}100%{background:#f8fafc}}
 </style></head><body>
 <header id="hd" class="hide">
- <div class="hr"><b id="who">מטריצה</b><span class="sync" id="sync"></span><button id="bFast" title="לחיצה על מידה = +1">⚡ ספירה</button><button id="bRe" title="רענון">🔄</button><button id="bOut" title="יציאה">🚪</button></div>
+ <div class="hr"><b id="who">מטריצה</b><span class="sync" id="sync"></span><button id="bWin" title="נגיעה במידה פותחת חלון הזנה (−10 / +10 / כמות מדויקת / הזמנה)">🪟 חלון הזנה</button><button id="bRe" title="רענון">🔄</button><button id="bOut" title="יציאה">🚪</button></div>
  <div class="sr"><select id="view"></select></div>
  <div class="sr"><input id="q" type="search" placeholder="חיפוש דגם…" autocomplete="off"></div>
+ <div class="hint" id="hint"></div>
 </header>
-<section id="login" class="hide"><h2 style="margin:4px 0">📦 ספירת מלאי</h2><p style="margin:4px 0">בחר את שמך והקלד את הקוד האישי:</p>
+<section id="login" class="hide"><h2 style="margin:4px 0">📦 טיפול במטריצה</h2><p style="margin:4px 0">בחר את שמך והקלד את הקוד האישי:</p>
  <div class="users" id="users">טוען…</div>
  <input id="code" type="text" inputmode="numeric" autocomplete="off" placeholder="קוד אישי">
  <button class="big" id="bLogin">כניסה</button></section>
@@ -63,7 +65,7 @@ main{padding:8px 8px 90px}
 var DEF_S='AKfycbyH4nZS22Dk3fuAPAakokh0YSMmt7-KD7kCyzT8qaRRdD-1snN_zRwn5MUJiStTo_Ej';
 (function(){try{var q=new URLSearchParams(location.search).get('s');if(q&&/^AKfy[\w-]{20,}$/.test(q)){if(localStorage.getItem('mxp_srv')!==q){['mxp_ses','mxp_view'].forEach(function(k){localStorage.removeItem(k)})}localStorage.setItem('mxp_srv',q);history.replaceState(null,'',location.pathname)}}catch(e){}})();
 var API='https://script.google.com/macros/s/'+((function(){try{return localStorage.getItem('mxp_srv')}catch(e){return null}})()||DEF_S)+'/exec';
-var S={ses:'',user:''},V=null,pick='',fast=false,cur=null,busy=0;
+var S={ses:'',user:''},V=null,pick='',win=!!ls('mxp_win'),cur=null,busy=0;
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
@@ -90,7 +92,10 @@ function start(){$('login').classList.add('hide');$('hd').classList.remove('hide
 $('view').onchange=function(){load(this.value)};
 $('bRe').onclick=function(){if(V)load(V.id)};
 function load(id){ls('mxp_view',id);$('list').innerHTML='<div class="cnt">טוען…</div>';run('mx_view',[S.ses,id]).then(function(v){V=v;render()}).catch(fail)}
-$('bFast').onclick=function(){fast=!fast;this.classList.toggle('on',fast);document.body.classList.toggle('fast',fast);toast(fast?'⚡ ספירה מהירה: כל לחיצה על מידה = +1 (אפשר לבטל מיד)':'לחיצה על מידה פותחת חלון')};
+// מצבים (המשתמש 21.12): ברירת מחדל – נגיעה = +1, נגיעה כפולה = −1; אופציה "חלון הזנה" – נגיעה פותחת חלון
+function setMode(){$('bWin').classList.toggle('on',win);$('hint').textContent=win?'🪟 חלון הזנה: נגיעה במידה פותחת חלון':'✋ נגיעה = +1 · נגיעה כפולה = −1'}
+$('bWin').onclick=function(){win=!win;ls('mxp_win',win||null);setMode();toast(win?'🪟 חלון הזנה – נגיעה במידה פותחת חלון':'✋ נגיעה = +1, נגיעה כפולה = −1')};
+setMode();
 function tot(r){return r.cells.reduce(function(a,c){return a+(Number(c.q)||0)},0)}
 function tileHtml(c,ri,ci){return'<button class="t" data-r="'+ri+'" data-c="'+ci+'">'+(c.o?'<span class="o">📦'+c.o+'</span>':'')+'<span class="a">'+esc(c.a)+'</span>'+(c.b?'<span class="b">'+esc(c.b)+'</span>':'')+'<span class="q'+(c.q===null?' z':c.q<0?' n':'')+'">'+(c.q===null?'–':c.q)+'</span></button>'}
 function render(){var Q=$('q').value.trim().toUpperCase(),h='';
@@ -98,22 +103,31 @@ function render(){var Q=$('q').value.trim().toUpperCase(),h='';
   h+='<div class="card"><div class="ch">'+(r.img?'<img src="'+esc(r.img)+'" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">':'')+'<div class="nm"><b>'+esc(r.name)+'</b><small>'+esc(r.style||(r.free?'בלי ברקוד':''))+'</small></div><div class="tt">סה"כ<b id="tt'+ri+'">'+tot(r)+'</b></div></div>'+
    '<div class="g">'+r.cells.map(function(c,ci){return tileHtml(c,ri,ci)}).join('')+'</div></div>'});
  $('list').innerHTML=h||'<div class="cnt">אין דגמים'+(Q?' שמתאימים לחיפוש':' בתצוגה')+'.</div>'}
-$('q').addEventListener('input',function(){clearTimeout(render.t);render.t=setTimeout(render,200)});
-function refreshTile(ri,ci,flash){var b=document.querySelector('.t[data-r="'+ri+'"][data-c="'+ci+'"]');if(!b)return;var c=V.rows[ri].cells[ci];var d=document.createElement('div');d.innerHTML=tileHtml(c,ri,ci);var nb=d.firstChild;if(c._p)nb.classList.add('pend');if(flash)nb.classList.add('fl');b.replaceWith(nb);var t=$('tt'+ri);if(t)t.textContent=tot(V.rows[ri])}
+$('q').addEventListener('input',function(){tapFlush();clearTimeout(render.t);render.t=setTimeout(render,200)});
+function refreshTile(ri,ci,flash){var b=document.querySelector('.t[data-r="'+ri+'"][data-c="'+ci+'"]');if(!b)return;var c=V.rows[ri].cells[ci];var d=document.createElement('div');d.innerHTML=tileHtml(c,ri,ci);var nb=d.firstChild;if(c._p)nb.classList.add('pend');if(flash===true)nb.classList.add('fl');else if(flash==='d')nb.classList.add('fd');b.replaceWith(nb);var t=$('tt'+ri);if(t)t.textContent=tot(V.rows[ri])}
 // ---- שמירה (בתור, אחת אחרי השנייה) ----
 var Qp=Promise.resolve();
 function cellArg(r,c){return{k:c.k,bc:c.bc||'',mkey:r.mkey,name:r.name,a:c.a}}
 function bump(ri,ci,d,silent){var r=V.rows[ri],c=r.cells[ci],before=c.q;
- c.q=Math.max(0,(Number(c.q)||0)+d);c._p=(c._p||0)+1;busy++;sync();refreshTile(ri,ci,d>0);if(cur&&cur.ri===ri&&cur.ci===ci)sheet();
+ c.q=Math.max(0,(Number(c.q)||0)+d);c._p=(c._p||0)+1;busy++;sync();refreshTile(ri,ci,d>0?true:'d');if(cur&&cur.ri===ri&&cur.ci===ci)sheet();
  Qp=Qp.then(function(){return run('mx_qty',[S.ses,cellArg(r,c),d]).then(function(x){c.q=x.q},function(e){c.q=before;fail(e)}).then(function(){c._p--;busy--;sync();refreshTile(ri,ci);if(cur&&cur.ri===ri&&cur.ci===ci)sheet()})});
  if(!silent&&navigator.vibrate)navigator.vibrate(30)}
 function setOrder(ri,ci,o){var r=V.rows[ri],c=r.cells[ci],before=c.o;o=Math.max(0,Math.min(999,Math.round(Number(o)||0)));if(o===c.o)return;
  c.o=o;busy++;sync();refreshTile(ri,ci);
  Qp=Qp.then(function(){return run('mx_order',[S.ses,cellArg(r,c),o]).catch(function(e){c.o=before;fail(e)}).then(function(){busy--;sync();refreshTile(ri,ci);if(cur&&cur.ri===ri&&cur.ci===ci)sheet()})})}
 // ---- לחיצה על מידה ----
-$('list').onclick=function(e){var b=e.target.closest('.t');if(!b)return;var ri=+b.dataset.r,ci=+b.dataset.c,r=V.rows[ri],c=r.cells[ci];
- if(fast){bump(ri,ci,1);toast('+1 · '+r.name+' · '+c.a+' → '+c.q,0,function(){bump(ri,ci,-1)});return}
- cur={ri:ri,ci:ci};sheet();$('ov').classList.remove('hide')};
+// נגיעה / נגיעה כפולה: הנגיעה הראשונה מחכה רגע (TAP ms) לנגיעה שנייה באותה מידה
+var TAP=280,tap=null;
+function tapFlush(){if(!tap)return;var t=tap;tap=null;clearTimeout(t.timer);var b=document.querySelector('.t[data-r="'+t.ri+'"][data-c="'+t.ci+'"]');if(b)b.classList.remove('pre');step(t.ri,t.ci,1)}
+function step(ri,ci,d){var r=V.rows[ri],c=r.cells[ci];
+ if(d<0&&!(c.q>0))return toast('הכמות כבר 0 · '+r.name+' · '+c.a,1);
+ bump(ri,ci,d);toast((d>0?'+1':'−1')+' · '+r.name+' · '+c.a+' → '+c.q,0,function(){bump(ri,ci,-d)})}
+$('list').onclick=function(e){var b=e.target.closest('.t');if(!b)return;var ri=+b.dataset.r,ci=+b.dataset.c;
+ if(win){tapFlush();cur={ri:ri,ci:ci};sheet();$('ov').classList.remove('hide');return}
+ if(tap&&tap.ri===ri&&tap.ci===ci){clearTimeout(tap.timer);tap=null;b.classList.remove('pre');step(ri,ci,-1);return}
+ tapFlush();
+ b.classList.add('pre');tap={ri:ri,ci:ci,timer:setTimeout(tapFlush,TAP)}};
+$('list').addEventListener('dblclick',function(e){e.preventDefault()});
 function sheet(){var r=V.rows[cur.ri],c=r.cells[cur.ci];
  $('sh').innerHTML='<h3>'+esc(r.name)+'</h3><div class="sub"><bdi dir="ltr">'+esc(c.a)+'</bdi>'+(c.b?' · <bdi dir="ltr">'+esc(c.b)+'</bdi>':'')+(c.bc?' · '+esc(c.bc):'')+'</div>'+
   '<div class="lb">כמות במלאי'+(c._p?' ⏳':'')+'</div><div class="pm"><button class="s" data-d="-10">−10</button><button data-d="-1">−</button><span class="v">'+(c.q===null?'–':c.q)+'</span><button data-d="1">+</button><button class="s" data-d="10">+10</button></div>'+
