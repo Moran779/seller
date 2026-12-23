@@ -34,6 +34,7 @@ details{margin-top:8px;font-size:13px;color:#5b6b7b}pre{white-space:pre-wrap;dir
 .msg{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));right:10px;left:10px;background:#16324f;color:#fff;padding:12px 14px;border-radius:14px;z-index:40;display:none;font-size:15px}
 .msg.e{background:#b42318}
 .hide{display:none!important}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#e3eaf2}
 .chip.tk{opacity:.45;text-decoration:line-through}.chip.dn{background:#dcfce7;border-color:#16a34a}.chip.cu{outline:3px solid #f59e0b}
 #cam{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
 #cam video{flex:1;width:100%;object-fit:cover;min-height:0}
@@ -118,8 +119,8 @@ async function handle(file){var w=$('work');w.innerHTML='<div class="card"><img 
  }catch(e){if(!sesErr(e))w.innerHTML='<div class="ban y">'+esc(e.message)+'</div>'}}
 async function readLabel(b64,codes){var p=$('pg');if(p)p.innerHTML='<span class="spin"></span> קורא את התווית… (כמה שניות)';
  try{var r=await run('lbl_scan',[S.ses,b64,brandSel(),codes]);cur=r;form(r)}catch(e){if(!sesErr(e))$('work').innerHTML='<div class="ban y">'+esc(e.message)+'</div>'}}
-function showExists(it,codes,b64){$('work').innerHTML='<div class="card"><div class="ban g">✔ '+(it.pending?'הברקוד כבר נקלט – ממתין לאישור':'הברקוד כבר בקטלוג')+'<br><b>'+esc(it.brand+' · '+it.model)+'</b><br><span class="ltr">'+esc(it.style)+'</span> · מידה '+esc(it.disp||it.raw)+(it.eu!=null&&it.eu!==''?' (EU '+esc(it.eu)+')':'')+'<br><span class="ltr">'+esc(it.barcode)+'</span></div><button class="big or" id="bMore">➕ עוד מידות לדגם הזה</button><button class="big sec" id="bRead">📖 קרא בכל זאת את התווית (להשוואת שם)</button></div>';
- $('bMore').onclick=function(){openSeries({brand:it.brand,style:it.style,model:it.model,sys:it.sys,price:it.price==null?'':it.price})};
+function showExists(it,codes,b64){$('work').innerHTML='<div class="card"><div class="ban g">✔ '+(it.pending?'הברקוד כבר נקלט – ממתין לאישור':'הברקוד כבר בקטלוג')+'<br><b>'+esc(it.brand+' · '+it.model)+'</b><br><span class="ltr">'+esc(it.style)+'</span> · מידה '+esc(it.disp||it.raw)+(it.eu!=null&&it.eu!==''?' (EU '+esc(it.eu)+')':'')+'<br><span class="ltr">'+esc(it.barcode)+'</span></div><button class="big or" id="bMore">➕ עוד מידות לדגם הזה</button><button class="big sec" id="bMed">🖼 תמונות / סרטון לדגם</button><button class="big sec" id="bRead">📖 קרא בכל זאת את התווית (להשוואת שם)</button></div>';
+ $('bMore').onclick=function(){openSeries({brand:it.brand,style:it.style,model:it.model,sys:it.sys,price:it.price==null?'':it.price})};$('bMed').onclick=function(){openMedia(it.barcode)};
  $('bRead').onclick=function(){$('work').innerHTML='<div class="card"><div class="prog" id="pg"></div></div>';readLabel(b64,codes)}}
 // ---------- טופס אישור ----------
 var SYS=['EU','US','US גברים','US נשים','US ילדים','US נוער','US פעוטות','US C','US Y','UK','UK ילדים','UK תינוקות'];
@@ -131,7 +132,7 @@ function form(r){var w=$('work'),b;
  else b='<div class="ban n">🆕 דגם חדש (לא נמצא בקטלוג)</div>';
  var eu=r.eu===''||r.eu==null?'':String(r.eu);
  var cands=(r.euCand||[]).map(function(c){return '<button class="chip'+(String(c.v)===eu?' on':'')+'" data-eu="'+c.v+'">'+fmtEu(c.v)+'<small>'+esc(c.why)+'</small></button>'}).join('');
- w.innerHTML='<div class="card"><img id="pv" src="'+($('pv')?$('pv').src:'')+'">'+b+(r.exists?'<button class="big or" id="bMore">➕ עוד מידות לדגם הזה</button><button class="big sec" id="bNext">📷 התווית הבאה</button>':
+ w.innerHTML='<div class="card"><img id="pv" src="'+($('pv')?$('pv').src:'')+'">'+b+(r.exists?'<button class="big or" id="bMore">➕ עוד מידות לדגם הזה</button><button class="big sec" id="bMed">🖼 תמונות / סרטון לדגם</button><button class="big sec" id="bNext">📷 התווית הבאה</button>':
  '<div class="lb">ברקוד</div><input id="fBc" class="ltr" inputmode="numeric" value="'+esc(r.barcode)+'">'+(r.codes&&r.codes.length>1?'<div class="chips">'+r.codes.map(function(c){return '<button class="chip" data-bc="'+c+'">'+c+'</button>'}).join('')+'</div>':'')+
  '<div class="two"><div><div class="lb">חברה</div><input id="fBrand" value="'+esc(r.brand)+'" list="brl"><datalist id="brl">'+S.brands.map(function(x){return '<option>'+esc(x.b)+'</option>'}).join('')+'</datalist></div><div><div class="lb">מק"ט</div><input id="fStyle" class="ltr" value="'+esc(r.style)+'"'+(r.same?' readonly':'')+'></div></div>'+
  '<div class="two"><div><div class="lb">שם בתווית</div><input id="fName" value="'+esc(r.name)+'"></div><div><div class="lb">צבע</div><input id="fColor" value="'+esc(r.color)+'"></div></div>'+
@@ -144,7 +145,7 @@ function form(r){var w=$('work'),b;
  '<button class="big" id="bSave">💾 שמור לפריטים חדשים</button><button class="big sec" id="bNext">דלג – התווית הבאה</button>')+
  '<details><summary>הטקסט שנקרא מהתווית</summary><pre>'+esc(r.text)+'</pre></details></div>';
  $('bNext').onclick=function(){$('work').innerHTML='';$('bCam').click()};
- if(r.exists){$('bMore').onclick=function(){var x=r.exists;openSeries({brand:x.brand,style:x.style,model:x.model,sys:x.sys,price:x.price==null?'':x.price})};return}
+ if(r.exists){$('bMore').onclick=function(){var x=r.exists;openSeries({brand:x.brand,style:x.style,model:x.model,sys:x.sys,price:x.price==null?'':x.price})};$('bMed').onclick=function(){openMedia(r.exists.barcode)};return}
  ['fName','fColor','fWidth','fStyle'].forEach(function(i){$(i).oninput=fmtName});
  $('fEu').oninput=function(){$('fEu').classList.remove('warn');syncRaw()};
  w.querySelectorAll('[data-eu]').forEach(function(x){x.onclick=function(){$('fEu').value=x.dataset.eu;$('fEu').classList.remove('warn');w.querySelectorAll('[data-eu]').forEach(function(y){y.classList.toggle('on',y===x)});syncRaw()}});
@@ -156,7 +157,7 @@ function save(force){var g=function(i){return $(i)?$(i).value.trim():''};
  if(!g('fEu')&&!confirm('אין מידה EU – לשמור בכל זאת?'))return;
  var rec={barcode:g('fBc'),brand:g('fBrand'),style:g('fStyle'),model:g('fModel'),color:g('fColor'),width:g('fWidth'),eu:g('fEu'),sys:$('fSys').value,raw:g('fRaw'),price:g('fPrice'),note:g('fNote'),us:(cur.us||[])[0]||'',uk:(cur.uk||[])[0]||'',force:force};
  $('bSave').disabled=true;$('bSave').textContent='⏳ שומר…';
- run('lbl_save',[S.ses,rec]).then(function(r){S.done.unshift({bc:r.barcode,d:r.desc});$('doneC').classList.remove('hide');$('done').innerHTML=S.done.map(function(x){return '<div class="it"><b>'+esc(x.d)+'</b><span class="ltr">'+esc(x.bc)+'</span></div>'}).join('');$('cnt').textContent=S.done.length?'✔ '+S.done.length:'';msg('✔ נשמר – ממתין לאישור ב"פריטים חדשים"');var base={brand:rec.brand,style:rec.style,model:rec.model,sys:rec.sys,color:rec.color,width:rec.width,price:rec.price,first:{bc:r.barcode,raw:rec.raw,eu:rec.eu}};$('work').innerHTML='<div class="card"><div class="ban g">✔ נשמר: <b>'+esc(r.desc)+'</b></div><button class="big or" id="bMore">➕ עוד מידות לאותו דגם</button><button class="big sec" id="bNext">📷 התווית הבאה</button></div>';$('bMore').onclick=function(){openSeries(base)};$('bNext').onclick=function(){$('work').innerHTML='';$('bCam').click()};cur=null})
+ run('lbl_save',[S.ses,rec]).then(function(r){S.done.unshift({bc:r.barcode,d:r.desc});$('doneC').classList.remove('hide');$('done').innerHTML=S.done.map(function(x){return '<div class="it"><b>'+esc(x.d)+'</b><span class="ltr">'+esc(x.bc)+'</span></div>'}).join('');$('cnt').textContent=S.done.length?'✔ '+S.done.length:'';msg('✔ נשמר – ממתין לאישור ב"פריטים חדשים"');var base={brand:rec.brand,style:rec.style,model:rec.model,sys:rec.sys,color:rec.color,width:rec.width,price:rec.price,first:{bc:r.barcode,raw:rec.raw,eu:rec.eu}};$('work').innerHTML='<div class="card"><div class="ban g">✔ נשמר: <b>'+esc(r.desc)+'</b></div><button class="big or" id="bMore">➕ עוד מידות לאותו דגם</button><button class="big sec" id="bMed">🖼 תמונות / סרטון לדגם</button><button class="big sec" id="bNext">📷 התווית הבאה</button></div>';$('bMore').onclick=function(){openSeries(base)};$('bMed').onclick=function(){openMedia(r.barcode)};$('bNext').onclick=function(){$('work').innerHTML='';$('bCam').click()};cur=null})
  .catch(function(e){if(sesErr(e))return;$('bSave').disabled=false;$('bSave').textContent='💾 שמור לפריטים חדשים';if(e.data&&e.data.ck){if(confirm(e.message+'\n\nלשמור בכל זאת?'))save(true)}else msg(e.message,1)})}
 
 // ---------- עוד מידות לאותו דגם ----------
@@ -172,12 +173,12 @@ function renderSeries(){var b=SR.base,isEU=(b.sys||'EU')==='EU';
  SR.sizes.map(function(z,i){return '<button class="chip'+(SR.taken[z.key]?' tk':szDone(z)?' dn':'')+'" data-sz="'+i+'">'+esc(z.disp)+(isEU?'':'<small>EU '+fmtEu(z.eu)+'</small>')+'</button>'}).join('')+'</div>'+
  '<div class="lb">מידה שאין ברשימה</div><div class="two"><input id="sRaw" class="ltr" placeholder="מידה ('+esc(b.sys||'EU')+')"><input id="sEu" class="ltr'+(isEU?' hide':'')+'" inputmode="decimal" placeholder="EU"></div><button class="big sec" id="sAdd">📷 סרוק למידה הזו</button>'+
  '<div class="lb">ברקודים שנסרקו ('+SR.rows.filter(function(r){return !r.saved}).length+')</div><div id="sRows">'+SR.rows.map(function(r,i){return '<div class="it"><b class="ltr">'+esc(r.raw)+(isEU?'':' · EU '+fmtEu(r.eu))+'</b><span class="ltr">'+esc(r.bc)+'</span>'+(r.saved?' ✔':r.err?' <span style="color:#b42318">'+esc(r.err)+'</span>':'')+(r.saved?'':'<button class="chip" data-rm="'+i+'">✕</button>')+'</div>'}).join('')+'</div>'+
- '<button class="big" id="sSave"'+(SR.rows.some(function(r){return !r.saved})?'':' disabled')+'>💾 שמור הכל לפריטים חדשים</button><button class="big sec" id="sEnd">סיום – התווית הבאה</button></div>';
+ '<button class="big" id="sSave"'+(SR.rows.some(function(r){return !r.saved})?'':' disabled')+'>💾 שמור הכל לפריטים חדשים</button>'+(SR.rows.some(function(r){return r.saved})?'<button class="big sec" id="sMed">🖼 תמונות / סרטון לדגם</button>':'')+'<button class="big sec" id="sEnd">סיום – התווית הבאה</button></div>';
  var w=$('work');
  w.querySelectorAll('[data-sz]').forEach(function(x){x.onclick=function(){var z=SR.sizes[+x.dataset.sz];if(SR.taken[z.key]&&!confirm('המידה הזו כבר קיימת בקטלוג לדגם הזה. לסרוק בכל זאת?'))return;SR.cur=+x.dataset.sz;SR.free=null;camOpen()}});
  w.querySelectorAll('[data-rm]').forEach(function(x){x.onclick=function(){SR.rows.splice(+x.dataset.rm,1);renderSeries()}});
  $('sAdd').onclick=function(){var raw=$('sRaw').value.trim(),eu=isEU?raw:$('sEu').value.trim();if(!raw)return msg('הקלד מידה',1);if(!eu||isNaN(+eu))return msg('הקלד מידה EU',1);SR.free={raw:raw,key:rkey(raw),eu:+eu,disp:raw};SR.cur=-1;camOpen()};
- $('sSave').onclick=saveSeries;$('sEnd').onclick=function(){if(SR.rows.some(function(r){return !r.saved})&&!confirm('יש ברקודים שלא נשמרו. לצאת בלי לשמור?'))return;SR=null;$('work').innerHTML=''}}
+ $('sSave').onclick=saveSeries;if($('sMed'))$('sMed').onclick=function(){var f=SR.rows.filter(function(r){return r.saved})[0];openMedia(f.bc,true)};$('sEnd').onclick=function(){if(SR.rows.some(function(r){return !r.saved})&&!confirm('יש ברקודים שלא נשמרו. לצאת בלי לשמור?'))return;SR=null;$('work').innerHTML=''}}
 function curSz(){return SR.free||SR.sizes[SR.cur]}
 function nextFree(from){for(var i=from+1;i<SR.sizes.length;i++)if(!szDone(SR.sizes[i]))return i;return -1}
 var stream=null,camT=null,lastRead='',lastN=0,zxR=null;
@@ -209,6 +210,34 @@ function saveSeries(){var b=SR.base,todo=SR.rows.filter(function(r){return !r.sa
   $('doneC').classList.remove('hide');$('done').innerHTML=S.done.map(function(x){return '<div class="it"><b>'+esc(x.d)+'</b><span class="ltr">'+esc(x.bc)+'</span></div>'}).join('');$('cnt').textContent='✔ '+S.done.length;
   msg('✔ נשמרו '+(res.saved||[]).length+(res.errors&&res.errors.length?' · '+res.errors.length+' נדחו (מסומן באדום)':''),res.errors&&res.errors.length);renderSeries()})
  .catch(function(e){if(sesErr(e))return;msg(e.message,1);renderSeries()})}
+
+// ---------- תמונות וסרטון לדגם ----------
+var MD=null;
+function openMedia(bc,fromSeries){MD={bc:bc,back:fromSeries?'series':'',st:null};$('work').innerHTML='<div class="card"><div class="prog"><span class="spin"></span> טוען תמונות…</div></div>';
+ run('lbl_media',[S.ses,bc,[],null]).then(function(r){MD.st=r;renderMedia()}).catch(function(e){if(!sesErr(e)){msg(e.message,1);mediaBack()}})}
+function mediaBack(){var b=MD&&MD.back;MD=null;if(b==='series'&&SR)renderSeries();else $('work').innerHTML=''}
+function ytOf(v){var m=String(v||'').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})/);return m?m[1]:''}
+function renderMedia(){var r=MD.st,q=encodeURIComponent([r.brand,r.model,r.style].filter(String).join(' '));
+ $('work').innerHTML='<div class="card"><div class="ban b">🖼 תמונות וסרטון: <b>'+esc(r.brand+' · '+r.model)+'</b><br><span class="ltr">'+esc(r.style)+'</span> · התמונות משותפות לכל המידות של הדגם</div>'+
+ '<div class="lb">תמונות ('+(r.images||[]).length+'/12)</div><div class="thumbs">'+(r.images||[]).map(function(u){return '<img src="'+esc(u)+'" loading="lazy" referrerpolicy="no-referrer">'}).join('')+'</div>'+
+ '<div class="row"><button class="big" id="mCam">📷 צלם תמונה</button><button class="big sec" id="mGal" style="flex:.7">🖼 מהגלריה</button></div><div id="mProg" class="lb" style="text-align:center"></div>'+
+ '<input id="mFc" type="file" accept="image/*" capture="environment" class="hide"><input id="mFg" type="file" accept="image/*" multiple class="hide">'+
+ '<div class="lb">סרטון יוטיוב '+(r.vid?'– <a href="https://youtu.be/'+esc(r.vid)+'" target="_blank" rel="noopener">▶ הסרטון הנוכחי</a>':'(אין)')+'</div>'+
+ '<input id="mYt" class="ltr" placeholder="הדבק קישור יוטיוב" value="'+(r.vid?'https://youtu.be/'+esc(r.vid):'')+'">'+
+ '<div class="row"><a class="big sec" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://www.youtube.com/results?search_query='+q+'" target="_blank" rel="noopener">🔎 חפש ביוטיוב</a><button class="big" id="mYs">💾 שמור קישור</button></div>'+
+ (r.vid?'<button class="big sec" id="mYd">🗑 הסר את הסרטון</button>':'')+
+ '<button class="big sec" id="mBack">'+(MD.back==='series'?'↩ חזרה לעוד מידות':'✔ סיום')+'</button></div>';
+ $('mCam').onclick=function(){$('mFc').value='';$('mFc').click()};$('mGal').onclick=function(){$('mFg').value='';$('mFg').click()};
+ $('mFc').onchange=$('mFg').onchange=function(e){upPhotos([].slice.call(e.target.files||[]))};
+ $('mYs').onclick=function(){var v=$('mYt').value.trim();if(!ytOf(v))return msg('קישור יוטיוב לא תקין',1);mediaSave([],v,'✔ הסרטון נשמר')};
+ if($('mYd'))$('mYd').onclick=function(){mediaSave([],'-','✔ הסרטון הוסר')};
+ $('mBack').onclick=mediaBack}
+function mediaSave(photos,yt,okMsg){return run('lbl_media',[S.ses,MD.bc,photos,yt]).then(function(r){MD.st=r;renderMedia();msg(okMsg)}).catch(function(e){if(!sesErr(e))msg(e.message,1)})}
+async function upPhotos(files){if(!files.length)return;var left=12-(MD.st.images||[]).length;if(files.length>left){msg('אפשר להוסיף עוד '+left+' תמונות בלבד',1);files=files.slice(0,left)}
+ ['mCam','mGal'].forEach(function(i){$(i).disabled=true});
+ for(var i=0;i<files.length;i++){$('mProg').innerHTML='<span class="spin"></span> מעלה תמונה '+(i+1)+' מתוך '+files.length+'…';
+  try{var c=await toCanvas(files[i],1200),b=c.toDataURL('image/jpeg',.82);var r=await run('lbl_media',[S.ses,MD.bc,[b],null]);MD.st=r}catch(e){if(sesErr(e))return;msg(e.message,1);break}}
+ renderMedia();msg('✔ התמונות נשמרו לדגם')}
 if(S.ses)startMain();else startLogin();
 </script>
 </body></html>
