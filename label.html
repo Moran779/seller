@@ -34,6 +34,15 @@ details{margin-top:8px;font-size:13px;color:#5b6b7b}pre{white-space:pre-wrap;dir
 .msg{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));right:10px;left:10px;background:#16324f;color:#fff;padding:12px 14px;border-radius:14px;z-index:40;display:none;font-size:15px}
 .msg.e{background:#b42318}
 .hide{display:none!important}
+.scin{font-size:22px;text-align:center;direction:ltr;letter-spacing:1px}
+.modes{display:flex;gap:6px}.modes button{flex:1;min-height:48px;border-radius:12px;border:1.5px solid #9fb3c8;background:#f8fafc;font:inherit;font-weight:bold}
+.modes button.on{background:#24486e;color:#fff;border-color:#24486e}.modes button.add.on{background:#1d7a3a;border-color:#1d7a3a}.modes button.sub.on{background:#b42318;border-color:#b42318}
+.res{border-radius:14px;padding:12px;margin-top:8px;font-size:18px;line-height:1.35}.res.ok{background:#dcfce7;border:2px solid #16a34a}.res.no{background:#fee2e2;border:2px solid #dc2626}
+.res .big2{font-size:26px;font-weight:bold}.mv{font-size:20px;font-weight:bold;margin-top:4px}.mv.p{color:#166534}.mv.m{color:#991b1b}
+.stk{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}.stk th,.stk td{border:1px solid #d5dee8;padding:6px;text-align:center}.stk th{background:#eef2f6}.stk td.cur{background:#fef3c7;font-weight:bold}.stk tr.me td{background:#dcfce7}
+#nf{position:fixed;inset:0;background:#0009;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+#nf .box{background:#fff;border-radius:16px;padding:18px;max-width:420px;width:100%;border:4px solid #dc2626;text-align:center}
+.hl{display:flex;gap:6px;align-items:center;border-bottom:1px solid #eef2f6;padding:5px 0;font-size:14px}.hl b{flex:1}
 .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.thumbs .th{position:relative}.thumbs .th button{position:absolute;top:4px;left:4px;width:36px;height:36px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px}.thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#e3eaf2}
 .chip.tk{opacity:.45;text-decoration:line-through}.chip.dn{background:#dcfce7;border-color:#16a34a}.chip.cu{outline:3px solid #f59e0b}
 #cam{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column}
@@ -57,6 +66,7 @@ details{margin-top:8px;font-size:13px;color:#5b6b7b}pre{white-space:pre-wrap;dir
   <div class="lb">מותג (עוזר לקריאה – נשאר בין צילומים)</div>
   <select id="brand"></select>
   <input id="brandOther" class="hide" placeholder="שם המותג" style="margin-top:6px">
+  <button class="big or hide" id="bScan">🔫 סריקה רציפה</button>
   <div class="row"><button class="big" id="bCam">📷 צלם תווית</button><button class="big sec" id="bGal" style="flex:.55">🖼 מהגלריה</button></div>
   <input id="fCam" type="file" accept="image/*" capture="environment" class="hide"><input id="fGal" type="file" accept="image/*" class="hide">
   <div class="lb" style="text-align:center">צלם רק את התווית, ישר וחד. תווית הפוכה או בצד – בסדר.</div>
@@ -65,6 +75,7 @@ details{margin-top:8px;font-size:13px;color:#5b6b7b}pre{white-space:pre-wrap;dir
  <div class="card hide" id="doneC"><b>נקלטו עכשיו (ממתינים לאישור ב"פריטים חדשים")</b><div id="done"></div></div>
 </main>
 <div class="msg" id="msg"></div>
+<div id="nf" class="hide"><div class="box"><div style="font-size:40px">⛔</div><div style="font-size:20px;font-weight:bold">ברקוד לא נמצא בקטלוג</div><div class="ltr" id="nfBc" style="font-size:24px;margin:8px 0"></div><div>רוצה לקלוט אותו?</div><button class="big or" id="nfYes">📷 קלוט עכשיו (צלם תווית)</button><button class="big sec" id="nfNo">סגור – ממשיכים לסרוק (Enter)</button></div></div>
 <div id="cam" class="hide"><div class="top"><button id="cPrev">›</button><b id="cSz"></b><button id="cNext">‹</button><button id="cX">✕</button></div><div style="position:relative;flex:1;display:flex;min-height:0"><video id="cv" playsinline muted></video><div class="aim"></div><div class="ok" id="cOk"></div></div><div class="bot"><input id="cBc" inputmode="numeric" placeholder="או הקלד ברקוד ⏎"><span id="cCnt"></span></div></div>
 <script>
 var DEF_S='AKfycbyH4nZS22Dk3fuAPAakokh0YSMmt7-KD7kCyzT8qaRRdD-1snN_zRwn5MUJiStTo_Ej';
@@ -87,7 +98,7 @@ $('bOut').onclick=function(){ls('lbl_ses',null);S.ses=null;startLogin()};
 function sesErr(e){if(/הכניסה פגה|אין הרשאה/.test(e.message)){ls('lbl_ses',null);S.ses=null;msg(e.message,1);startLogin();return true}return false}
 // ---------- מסך ראשי ----------
 function startMain(){show('main');$('who').textContent='📷 קליטת תוויות · '+S.user;
- run('lbl_me',[S.ses]).then(function(m){S.canCost=!!m.canCost}).catch(function(){});
+ run('lbl_me',[S.ses]).then(function(m){S.me=m;S.canCost=!!m.canCost;$('bScan').classList.toggle('hide',!m.canScan)}).catch(function(){});
  run('lbl_brands',[S.ses]).then(function(b){S.brands=b;var cur=ls('lbl_brand')||'';
   $('brand').innerHTML='<option value="">🔎 לא יודע – זיהוי אוטומטי</option><optgroup label="מותגים עם תבנית">'+b.filter(function(x){return x.t}).map(function(x){return '<option'+(x.b===cur?' selected':'')+'>'+esc(x.b)+'</option>'}).join('')+'</optgroup><optgroup label="מותגים בקטלוג">'+b.filter(function(x){return !x.t}).map(function(x){return '<option'+(x.b===cur?' selected':'')+'>'+esc(x.b)+'</option>'}).join('')+'</optgroup><option value="*">➕ מותג אחר / חדש…</option>';
   if(cur&&!b.some(function(x){return x.b===cur})){$('brand').value='*';$('brandOther').value=cur;$('brandOther').classList.remove('hide')}
@@ -96,7 +107,7 @@ $('brand').onchange=function(){var v=$('brand').value;$('brandOther').classList.
 $('brandOther').oninput=function(){ls('lbl_brand',$('brandOther').value.trim().toUpperCase())};
 function brandSel(){var v=$('brand').value;return v==='*'?$('brandOther').value.trim().toUpperCase():v}
 $('bCam').onclick=function(){$('fCam').value='';$('fCam').click()};$('bGal').onclick=function(){$('fGal').value='';$('fGal').click()};
-$('fCam').onchange=$('fGal').onchange=function(e){var f=e.target.files&&e.target.files[0];if(f)handle(f)};
+$('fCam').onchange=$('fGal').onchange=function(e){var f=e.target.files&&e.target.files[0];if(!f){INTAKE=null;return}if(INTAKE){var b=INTAKE;INTAKE=null;handleIntake(f,b);return}handle(f)};
 // ---------- תמונה ----------
 function toCanvas(file,max){return new Promise(function(ok,no){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=function(){no(new Error('לא הצלחתי לפתוח את התמונה'))};im.src=u})}
 function ck(s){if(!/^\d{12,13}$/.test(s))return false;var d=('0'+s).slice(-13).split('').map(Number),t=0;for(var i=0;i<12;i++)t+=d[i]*(i%2?3:1);return (10-t%10)%10===d[12]}
@@ -184,7 +195,7 @@ function renderSeries(){var b=SR.base,isEU=(b.sys||'EU')==='EU';
 function curSz(){return SR.free||SR.sizes[SR.cur]}
 function nextFree(from){for(var i=from+1;i<SR.sizes.length;i++)if(!szDone(SR.sizes[i]))return i;return -1}
 var stream=null,camT=null,lastRead='',lastN=0,zxR=null;
-function camLabel(){var z=curSz(),isEU=(SR.base.sys||'EU')==='EU';$('cSz').textContent=z?(z.disp+(isEU?'':'  (EU '+fmtEu(z.eu)+')')):'—';$('cCnt').textContent='✔ '+SR.rows.filter(function(r){return !r.saved}).length}
+function camLabel(){if(CAMCB){$('cSz').textContent='🔫 סריקה רציפה';$('cCnt').textContent=SC?('✔ '+SC.hist.length):'';return}var z=curSz(),isEU=(SR.base.sys||'EU')==='EU';$('cSz').textContent=z?(z.disp+(isEU?'':'  (EU '+fmtEu(z.eu)+')')):'—';$('cCnt').textContent='✔ '+SR.rows.filter(function(r){return !r.saved}).length}
 async function camOpen(){$('cam').classList.remove('hide');$('cOk').textContent='';$('cBc').value='';camLabel();
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});var v=$('cv');v.srcObject=stream;await v.play()}catch(e){msg('אין גישה למצלמה – אפשר להקליד את הברקוד',1);$('cBc').focus();return}
  if(!('BarcodeDetector' in window)){try{await loadZx();var Z=window.ZXing,h=new Map();h.set(Z.DecodeHintType.TRY_HARDER,true);h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.EAN_8]);zxR=Z.MultiFormatOneDReader?new Z.MultiFormatOneDReader(h):new Z.MultiFormatReader();if(zxR.setHints)zxR.setHints(h);zxR._h=h}catch(e){}}
@@ -193,16 +204,16 @@ async function camLoop(){if(!stream)return;var v=$('cv'),code='';
  try{if(v.videoWidth){if('BarcodeDetector' in window){det=det||new BarcodeDetector({formats:['ean_13','upc_a','ean_8']});var rs=await det.detect(v);rs.forEach(function(r){if(!code&&ck(r.rawValue))code=r.rawValue})}
   else if(zxR){var c=document.createElement('canvas'),W=v.videoWidth,H=v.videoHeight;c.width=W;c.height=Math.round(H*.4);c.getContext('2d').drawImage(v,0,H*.3,W,H*.4,0,0,W,c.height);var Z=window.ZXing;try{var t=zxR.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c))),zxR._h).getText();if(ck(t)){if(t===lastRead)lastN++;else{lastRead=t;lastN=1}if(lastN>=2)code=t}}catch(e){}}}}catch(e){}
  if(code)gotCode(code);camT=setTimeout(camLoop,code?900:150)}
-function gotCode(code){var z=curSz();if(!z)return;
+function gotCode(code){if(CAMCB){CAMCB(code);return}var z=curSz();if(!z)return;
  if(SR.rows.some(function(r){return r.bc===code})){$('cOk').style.color='#f59e0b';$('cOk').textContent='כבר נסרק';return}
  SR.rows.push({bc:code,raw:z.raw,eu:z.eu});try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
  $('cOk').style.color='#22c55e';$('cOk').textContent='✔ '+z.disp+' · '+code;
  if(SR.free){SR.free=null;setTimeout(camClose,700);return}
  var n=nextFree(SR.cur);if(n<0){setTimeout(camClose,700);return}SR.cur=n;setTimeout(camLabel,500)}
-function camClose(){clearTimeout(camT);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('cam').classList.add('hide');if(SR)renderSeries()}
+function camClose(){clearTimeout(camT);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('cam').classList.add('hide');if(CAMCB){CAMCB=null;['cPrev','cNext'].forEach(function(i){$(i).classList.remove('hide')});scFocus();return}if(SR)renderSeries()}
 $('cX').onclick=camClose;
-$('cNext').onclick=function(){if(SR.free)return;var n=SR.cur+1;if(n<SR.sizes.length){SR.cur=n;camLabel()}};
-$('cPrev').onclick=function(){if(SR.free)return;var n=SR.cur-1;if(n>=0){SR.cur=n;camLabel()}};
+$('cNext').onclick=function(){if(!SR||SR.free)return;var n=SR.cur+1;if(n<SR.sizes.length){SR.cur=n;camLabel()}};
+$('cPrev').onclick=function(){if(!SR||SR.free)return;var n=SR.cur-1;if(n>=0){SR.cur=n;camLabel()}};
 $('cBc').onkeydown=function(e){if(e.key!=='Enter')return;var v=$('cBc').value.replace(/\s/g,'');if(!/^\d{8,14}$/.test(v))return msg('ברקוד לא תקין',1);if(/^\d{12,13}$/.test(v)&&!ck(v)&&!confirm('ספרת הביקורת לא תקינה. להוסיף בכל זאת?'))return;$('cBc').value='';gotCode(v)};
 function saveSeries(){var b=SR.base,todo=SR.rows.filter(function(r){return !r.saved});if(!todo.length)return;
  $('sSave').disabled=true;$('sSave').textContent='⏳ שומר…';
@@ -241,6 +252,85 @@ async function upPhotos(files){if(!files.length)return;var left=12-(MD.st.images
  for(var i=0;i<files.length;i++){$('mProg').innerHTML='<span class="spin"></span> מעלה תמונה '+(i+1)+' מתוך '+files.length+'…';
   try{var c=await toCanvas(files[i],1200),b=c.toDataURL('image/jpeg',.82);var r=await run('lbl_media',[S.ses,MD.bc,[b],null]);MD.st=r}catch(e){if(sesErr(e))return;msg(e.message,1);break}}
  renderMedia();msg('✔ התמונות נשמרו לדגם')}
+
+// ---------- 🔫 סריקה רציפה ----------
+var SC=null,CAMCB=null,AC=null,SCQ=Promise.resolve();
+function tone(f,dur,type,vol,at){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.value=vol||.2;o.connect(g);g.connect(AC.destination);var t=AC.currentTime+(at||0);o.start(t);o.stop(t+dur)}catch(e){}}
+function beepOk(){tone(1400,.08,'sine',.15)}
+function beepBad(){tone(220,.35,'square',.5);tone(180,.45,'square',.5,.4);try{navigator.vibrate&&navigator.vibrate([250,120,250])}catch(e){}}
+function beepMove(d){tone(d>0?1700:900,.12,'triangle',.25)}
+function whName(l){var w=((S.me&&S.me.whs)||[]).filter(function(w){return +l>=w.from&&+l<=w.to})[0];return w?w.name:''}
+function openScan(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}
+ SC={mode:ls('sc_mode')||'view',loc:ls('sc_loc')||(S.me&&S.me.defLoc)||'',hist:[],nf:[],last:null,cache:{},model:null,stk:false,flt:''};
+ if(!(S.me&&S.me.canStock))SC.mode='view';renderScan()}
+function renderScan(){var keep=$('scIn')?$('scIn').value:'';var m=S.me||{},st=m.canStock,l=SC.loc,wn=l?whName(l):'';
+ $('work').innerHTML='<div class="card"><div class="ban b">🔫 <b>סריקה רציפה</b> – סורקים ברקוד אחרי ברקוד (אקדח עם Enter או מצלמה)</div>'+
+ (st?'<div class="modes"><button data-md="view"'+(SC.mode==='view'?' class="on"':'')+'>👁 הצגה</button><button data-md="add" class="add'+(SC.mode==='add'?' on':'')+'">➕ הוספה</button><button data-md="sub" class="sub'+(SC.mode==='sub'?' on':'')+'">➖ הורדה</button></div>'+
+  (SC.mode!=='view'?'<div class="two" style="margin-top:6px"><div><div class="lb">איתור</div><input id="scLoc" class="ltr" inputmode="numeric" value="'+esc(l)+'"></div><div><div class="lb">מחסן</div><div id="scWh" style="padding:12px 4px;font-weight:bold">'+esc(wn||(l?'⚠ לא במחסן':'—'))+'</div></div></div>':''):'')+
+ '<input id="scIn" class="scin" inputmode="numeric" autocomplete="off" placeholder="סרוק / הקלד ברקוד ⏎" style="margin-top:8px">'+
+ '<div class="row"><button class="big" id="scCam">📷 מצלמה</button><button class="big sec" id="scEnd" style="flex:.6">סיום</button></div>'+
+ '<div id="scRes"></div><div id="scModel"></div>'+
+ (SC.nf.length?'<div class="lb">לא נמצאו בקטלוג ('+SC.nf.length+')</div>'+SC.nf.map(function(b,i){return '<div class="hl"><b class="ltr">'+esc(b)+'</b><button class="chip" data-in="'+i+'">📷 קלוט</button><button class="chip" data-nx="'+i+'">✕</button></div>'}).join(''):'')+
+ (SC.hist.length?'<div class="lb">נסרקו ('+SC.hist.length+')</div>'+SC.hist.slice(0,30).map(function(h,i){return '<div class="hl"><span>'+esc(h.t)+'</span><b>'+(h.found?esc(h.label):'<span style="color:#b42318">⛔ לא בקטלוג</span>')+'</b>'+(h.mv?'<span class="ltr" style="font-weight:bold;color:'+(h.mv.d>0?'#166534':'#991b1b')+'">'+(h.mv.d>0?'+':'')+h.mv.d+' @'+esc(h.mv.loc)+' → '+h.mv.qty+'</span>'+(h.undone?' ↶':'<button class="chip" data-un="'+i+'">↶</button>'):'')+'</div>'}).join(''):'')+
+ '</div>';
+ var w=$('work');
+ w.querySelectorAll('[data-md]').forEach(function(x){x.onclick=function(){SC.mode=x.dataset.md;ls('sc_mode',SC.mode);renderScan();if(SC.last)showRes(SC.last)}});
+ if($('scLoc'))$('scLoc').oninput=function(){SC.loc=$('scLoc').value.replace(/\D/g,'');ls('sc_loc',SC.loc);$('scWh').textContent=SC.loc?(whName(SC.loc)||'⚠ לא במחסן'):'—'};
+ $('scIn').onkeydown=function(e){if(e.key!=='Enter')return;e.preventDefault();var v=$('scIn').value.replace(/\s/g,'');$('scIn').value='';if(v)scQueue(v)};
+ $('scCam').onclick=function(){CAMCB=function(c){scQueue(c);$('cOk').style.color='#22c55e';$('cOk').textContent=c;};['cPrev','cNext'].forEach(function(i){$(i).classList.add('hide')});camOpen()};
+ $('scEnd').onclick=function(){SC=null;$('work').innerHTML=''};
+ w.querySelectorAll('[data-in]').forEach(function(x){x.onclick=function(){intakeBc(SC.nf[+x.dataset.in])}});
+ w.querySelectorAll('[data-nx]').forEach(function(x){x.onclick=function(){SC.nf.splice(+x.dataset.nx,1);renderScan()}});
+ w.querySelectorAll('[data-un]').forEach(function(x){x.onclick=function(){undoMove(SC.hist[+x.dataset.un])}});
+ if(keep)$('scIn').value=keep;if(SC.last)showRes(SC.last);scFocus()}
+function scFocus(){if(SC&&$('scIn')&&$('nf').classList.contains('hide')&&$('cam').classList.contains('hide')){var ae=document.activeElement;if(ae&&ae.id&&/^(scLoc|scFlt)$/.test(ae.id))return;$('scIn').focus();if(SCBUF){$('scIn').value=SCBUF+$('scIn').value;SCBUF=''}}}
+function scQueue(code){if(!$('nf').classList.contains('hide')){closeNf()}SCQ=SCQ.then(function(){return scOne(code)}).catch(function(){})}
+function nowT(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)}
+async function scOne(code){if(!SC)return;var r=SC.cache[code];
+ if(!r){try{r=await run('lbl_lookup',[S.ses,code])}catch(e){if(!sesErr(e))msg(e.message,1);return}if(r.found)SC.cache[code]=r}
+ var h={t:nowT(),code:code,found:r.found,label:r.found?[r.item.brand,r.item.model,r.item.disp].join(' · '):''};
+ if(!r.found){beepBad();SC.hist.unshift(h);if(SC.nf.indexOf(code)<0)SC.nf.unshift(code);SC.last=r;renderScan();openNf(code);return}
+ if(SC.mode!=='view'){var d=SC.mode==='add'?1:-1;if(!SC.loc){beepBad();msg('בחר איתור לפני הסריקה',1);SC.hist.unshift(h);SC.last=r;renderScan();return}
+  try{var mv=await run('lbl_move',[S.ses,r.item.barcode,SC.loc,d]);h.mv={d:d,loc:mv.loc,qty:mv.qty,bc:mv.barcode};r.mv=h.mv;beepMove(d);
+   if(SC.model&&SC.model.key===r.item.key)SC.model=null}catch(e){if(sesErr(e))return;beepBad();msg(e.message,1);r.mv=null}}
+ else{beepOk();r.mv=null}
+ SC.hist.unshift(h);SC.last=r;renderScan()}
+function showRes(r){var el=$('scRes');if(!el)return;
+ if(!r.found){el.innerHTML='<div class="res no"><div class="big2">⛔ לא בקטלוג</div><div class="ltr">'+esc(r.code)+'</div><button class="big or" id="rIn">📷 קלוט</button></div>';$('rIn').onclick=function(){intakeBc(r.code)};return}
+ var it=r.item,isEU=(it.sys||'EU')==='EU';
+ el.innerHTML='<div class="res ok"><div>'+esc(it.brand)+'</div><div class="big2">'+esc(it.model)+'</div><div class="big2 ltr">'+esc(it.disp||it.raw)+(isEU||it.eu===''||it.eu==null?'':' <small>(EU '+fmtEu(it.eu)+')</small>')+'</div>'+
+  '<div class="ltr" style="font-size:14px">'+esc(it.style)+' · '+esc(it.barcode)+'</div>'+(it.price!==''&&it.price!=null?'<div>₪ '+esc(it.price)+'</div>':'')+(it.pending?'<div style="color:#b45309">ממתין לאישור</div>':'')+
+  (r.mv?'<div class="mv '+(r.mv.d>0?'p':'m')+'">'+(r.mv.d>0?'➕ נוסף':'➖ ירד')+' באיתור '+esc(r.mv.loc)+' → עכשיו '+r.mv.qty+'</div>':'')+
+  '<div class="row"><button class="big sec" id="rSz">📏 מידות הדגם</button>'+(S.me&&S.me.stockOn?'<button class="big sec" id="rSt">📦 מלאי</button>':'')+'</div></div>';
+ $('rSz').onclick=function(){loadModel(it.key,false)};if($('rSt'))$('rSt').onclick=function(){loadModel(it.key,true)};
+ if(SC.model&&SC.model.key===it.key)renderModel()}
+async function loadModel(key,stk){$('scModel').innerHTML='<div class="prog"><span class="spin"></span></div>';
+ try{var m=await run('lbl_model',[S.ses,key,!!stk]);SC.model=m;SC.stk=!!stk;renderModel()}catch(e){if(!sesErr(e))msg(e.message,1);$('scModel').innerHTML=''}}
+function renderModel(){var m=SC.model,el=$('scModel');if(!el||!m)return;var cur=SC.last&&SC.last.item?SC.last.item.barcode:'';
+ if(!SC.stk){el.innerHTML='<div class="lb">מידות הדגם ('+m.sizes.length+')</div><div class="chips">'+m.sizes.map(function(z){return '<span class="chip'+(z.barcode===cur?' on':'')+'">'+esc(z.disp||z.raw)+(z.eu!==''&&z.eu!=null&&(z.sys||'EU')!=='EU'?'<small>EU '+fmtEu(z.eu)+'</small>':'')+'</span>'}).join('')+'</div>';return}
+ var locs=(m.locs||[]).filter(function(L){return !SC.flt||(SC.flt.indexOf('wh:')===0?L.wh===SC.flt.slice(3):L.loc===SC.flt)});
+ var whs={};(m.locs||[]).forEach(function(L){if(L.wh)whs[L.wh]=1});
+ el.innerHTML='<div class="lb">מלאי לפי איתור</div><select id="scFlt"><option value="">כל האיתורים</option>'+Object.keys(whs).map(function(w){return '<option value="wh:'+esc(w)+'"'+(SC.flt==='wh:'+w?' selected':'')+'>מחסן '+esc(w)+'</option>'}).join('')+(m.locs||[]).map(function(L){return '<option value="'+L.loc+'"'+(SC.flt===L.loc?' selected':'')+'>איתור '+L.loc+(L.wh?' · '+esc(L.wh):'')+'</option>'}).join('')+'</select>'+
+  (locs.length?'<div style="overflow-x:auto"><table class="stk"><tr><th>מידה</th>'+locs.map(function(L){return '<th>'+L.loc+(L.wh?'<br><small>'+esc(L.wh)+'</small>':'')+'</th>'}).join('')+'<th>סה"כ</th></tr>'+
+  m.sizes.map(function(z){var t=0;return '<tr'+(z.barcode===cur?' class="me"':'')+'><td class="ltr">'+esc(z.disp||z.raw)+'</td>'+locs.map(function(L){var q=(z.stock||{})[L.loc]||0;t+=q;return '<td'+(L.loc===SC.loc?' class="cur"':'')+'>'+(q||'')+'</td>'}).join('')+'<td><b>'+t+'</b></td></tr>'}).join('')+'</table></div>':'<div class="lb">אין מלאי רשום לדגם הזה'+(SC.flt?' באיתור שנבחר':'')+'</div>');
+ $('scFlt').onchange=function(){SC.flt=$('scFlt').value;renderModel()}}
+function openNf(code){$('nfBc').textContent=code;$('nf').classList.remove('hide');setTimeout(function(){$('nfNo').focus()},50)}
+function closeNf(){$('nf').classList.add('hide');scFocus()}
+$('nfNo').onclick=closeNf;
+$('nfYes').onclick=function(){var b=$('nfBc').textContent;closeNf();intakeBc(b)};
+document.addEventListener('keydown',function(e){if($('nf').classList.contains('hide'))return;
+ if(e.key==='Enter'){e.preventDefault();var b=NFBUF;NFBUF='';closeNf();if(b.length>=6)scQueue(b);return}
+ if(/^\d$/.test(e.key)){NFBUF+=e.key;e.preventDefault()}},true);
+var NFBUF='';
+// אקדח שמקליד כשהשדה לא בפוקוס (למשל רגע אחרי רענון המסך) – לא מאבדים ספרות
+var SCBUF='';document.addEventListener('keydown',function(e){if(!SC||!$('nf').classList.contains('hide')||!$('cam').classList.contains('hide'))return;var ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return;
+ if(e.key==='Enter'){if(SCBUF.length>=3){e.preventDefault();var b=SCBUF;SCBUF='';scQueue(b)}return}if(/^[0-9A-Za-z]$/.test(e.key)){SCBUF+=e.key;e.preventDefault()}});
+var INTAKE=null;
+function intakeBc(bc){INTAKE=bc;$('fCam').value='';$('fCam').click()}
+async function handleIntake(file,bc){var w=$('work');SC=null;w.innerHTML='<div class="card"><img id="pv"><div class="prog" id="pg"><span class="spin"></span> קורא את התווית…</div></div>';
+ try{var c=await toCanvas(file,1600);$('pv').src=c.toDataURL('image/jpeg',.6);await readLabel(c.toDataURL('image/jpeg',.85),[bc]);if(cur&&!cur.barcode&&$('fBc'))$('fBc').value=bc}catch(e){if(!sesErr(e))w.innerHTML='<div class="ban y">'+esc(e.message)+'</div>'}}
+async function undoMove(h){if(!h||!h.mv||h.undone)return;try{var r=await run('lbl_move',[S.ses,h.mv.bc,h.mv.loc,-h.mv.d]);h.undone=true;msg('↶ בוטל – איתור '+r.loc+' עכשיו '+r.qty);if(SC.last&&SC.last.mv===h.mv)SC.last.mv=null;SC.model=null;renderScan()}catch(e){if(!sesErr(e))msg(e.message,1)}}
+$('bScan').onclick=openScan;
 if(S.ses)startMain();else startLogin();
 </script>
 </body></html>
