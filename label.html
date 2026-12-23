@@ -87,6 +87,7 @@ $('bOut').onclick=function(){ls('lbl_ses',null);S.ses=null;startLogin()};
 function sesErr(e){if(/הכניסה פגה|אין הרשאה/.test(e.message)){ls('lbl_ses',null);S.ses=null;msg(e.message,1);startLogin();return true}return false}
 // ---------- מסך ראשי ----------
 function startMain(){show('main');$('who').textContent='📷 קליטת תוויות · '+S.user;
+ run('lbl_me',[S.ses]).then(function(m){S.canCost=!!m.canCost}).catch(function(){});
  run('lbl_brands',[S.ses]).then(function(b){S.brands=b;var cur=ls('lbl_brand')||'';
   $('brand').innerHTML='<option value="">🔎 לא יודע – זיהוי אוטומטי</option><optgroup label="מותגים עם תבנית">'+b.filter(function(x){return x.t}).map(function(x){return '<option'+(x.b===cur?' selected':'')+'>'+esc(x.b)+'</option>'}).join('')+'</optgroup><optgroup label="מותגים בקטלוג">'+b.filter(function(x){return !x.t}).map(function(x){return '<option'+(x.b===cur?' selected':'')+'>'+esc(x.b)+'</option>'}).join('')+'</optgroup><option value="*">➕ מותג אחר / חדש…</option>';
   if(cur&&!b.some(function(x){return x.b===cur})){$('brand').value='*';$('brandOther').value=cur;$('brandOther').classList.remove('hide')}
@@ -136,7 +137,7 @@ function form(r){var w=$('work'),b;
  '<div class="lb">ברקוד</div><input id="fBc" class="ltr" inputmode="numeric" value="'+esc(r.barcode)+'">'+(r.codes&&r.codes.length>1?'<div class="chips">'+r.codes.map(function(c){return '<button class="chip" data-bc="'+c+'">'+c+'</button>'}).join('')+'</div>':'')+
  '<div class="two"><div><div class="lb">חברה</div><input id="fBrand" value="'+esc(r.brand)+'" list="brl"><datalist id="brl">'+S.brands.map(function(x){return '<option>'+esc(x.b)+'</option>'}).join('')+'</datalist></div><div><div class="lb">מק"ט</div><input id="fStyle" class="ltr" value="'+esc(r.style)+'"'+(r.same?' readonly':'')+'></div></div>'+
  '<div class="two"><div><div class="lb">שם בתווית</div><input id="fName" value="'+esc(r.name)+'"></div><div><div class="lb">צבע</div><input id="fColor" value="'+esc(r.color)+'"></div></div>'+
- '<div class="two"><div><div class="lb">מחיר מכירה ₪ (לא חובה)</div><input id="fPrice" inputmode="decimal"></div><div><div class="lb">מחיר עלות ₪ (לא חובה)</div><input id="fCost" inputmode="decimal"></div></div>'+
+ '<div class="two"><div><div class="lb">מחיר מכירה ₪ (לא חובה)</div><input id="fPrice" inputmode="decimal"></div><div'+(S.canCost?'':' class="hide"')+'><div class="lb">מחיר עלות ₪ (לא חובה)</div><input id="fCost" inputmode="decimal"></div></div>'+
  '<div class="lb">רוחב</div><input id="fWidth" value="'+esc(r.width)+'" placeholder="2E / 4E / D / W">'+
  '<div class="lb">שם דגם לקטלוג</div><input id="fModel" value="'+esc(r.model)+'"'+(r.same?' readonly':'')+'>'+
  '<div class="lb">מידה EU '+(r.euSure?'':'<b style="color:#b45309">– בדוק!</b>')+'</div><div class="chips">'+cands+'</div><input id="fEu" class="ltr'+(r.euSure?'':' warn')+'" inputmode="decimal" value="'+esc(eu)+'" style="margin-top:6px">'+
