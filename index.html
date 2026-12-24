@@ -31,12 +31,6 @@ button{font:inherit;cursor:pointer}
 #scanInfo{color:#fff;padding:8px 12px;font-size:16px;text-align:center;min-height:40px}
 .frame{position:absolute;top:30%;left:8%;right:8%;height:22%;border:3px solid #4ade80;border-radius:14px;pointer-events:none}
 .mine div{background:#fff;border:1px solid #dde4ec;border-radius:10px;padding:8px;margin-bottom:6px;font-size:14px}
-.xbtn{display:block;width:100%;margin-top:6px;min-height:42px;border-radius:10px;border:1.5px solid #222;background:#fff;color:#222;font-weight:bold}.xbtn.ok{background:#222;color:#fff}
-.sum{background:#fff;border:1px solid #dde4ec;border-radius:12px;padding:10px;margin-bottom:10px}
-.sum select{width:auto;padding:6px 8px}
-.sumg{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
-.sumg div{background:#eef8f1;border-radius:10px;padding:8px;text-align:center}.sumg b{display:block;font-size:19px;color:#0b4a2a}.sumg small{font-size:12px;color:#5b6b7b}
-.dt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.dt th,.dt td{padding:5px 4px;border-bottom:1px solid #eef2f6;text-align:right}.dt th{color:#5b6b7b;font-weight:normal}
 .hide{display:none!important}
 .seg{display:flex;border:1px solid #8fa6bd;border-radius:12px;overflow:hidden;margin-bottom:8px}.seg button{flex:1;min-height:44px;border:0;background:#fff;font-weight:bold;color:#16324f}.seg button.on{background:#24486e;color:#fff}
 .qrow{display:flex;gap:8px;margin-bottom:8px}.qrow input{flex:1}.qrow .ent{flex:0 0 64px;border:0;border-radius:10px;background:#1d7a3a;color:#fff;font-size:22px;font-weight:bold}
@@ -61,6 +55,14 @@ button{font:inherit;cursor:pointer}
 .eu{font-size:34px;font-weight:bold;color:#0b4a2a}.tag{display:inline-block;background:#efe8fb;color:#6a3fb0;border-radius:8px;padding:2px 8px;font-size:14px;font-weight:bold;margin-inline-start:8px}
 .prc{font-size:24px;font-weight:bold;margin:4px 0}
 .sz2{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sz2 button{min-width:52px;min-height:42px;border-radius:10px;border:1.5px solid #8cc7a2;background:#eef8f1;font-size:16px;font-weight:bold}.sz2 button.on{background:#1d7a3a;color:#fff}
+.rmb{width:100%;min-height:52px;border:0;border-radius:12px;background:#e8590c;color:#fff;font-size:18px;font-weight:bold;margin-top:8px}
+.pg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.pg button{min-height:46px;border-radius:10px;border:1.5px solid #8fa6bd;background:#fff;font-weight:bold;color:#16324f;font-size:15px}
+.pg button.on{background:#24486e;color:#fff;border-color:#24486e}.pg button:disabled{opacity:.4}
+.lb{font-size:13px;color:#5b6b7b;margin:8px 0 2px;font-weight:bold}
+.rst{background:#fff;border:2px solid #24486e;border-radius:14px;padding:14px;text-align:center;font-size:18px}
+.rst .big2{font-size:26px;font-weight:bold;margin:6px 0}.rst.ok{border-color:#1d7a3a;background:#ecf8f0}.rst.bad{border-color:#b42318;background:#fdecea}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid #c5cfda;border-top-color:#24486e;border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}@keyframes sp{to{transform:rotate(360deg)}}
+.wab{background:#25d366!important}
 </style></head><body>
 <header><b id="hd">דף מוכרן</b><button id="bMine" class="hide">הסלים שלי</button><button id="bCart" class="cart-btn hide">🛒<i id="cn">0</i></button></header>
 <main>
@@ -81,10 +83,10 @@ button{font:inherit;cursor:pointer}
   <div class="row"><input id="cust" placeholder="שם הלקוח"></div>
   <div class="row"><input id="phone" type="tel" inputmode="tel" placeholder="טלפון"></div>
   <div class="row"><input id="note" placeholder="הערה לקופאי (לא חובה)"></div>
-  <button class="big" id="bSend">📤 שלח לקופה</button><div style="height:8px"></div>
+  <button class="big" id="bSend">📤 שלח לקופה</button><button class="rmb hide" id="bRemote">⚡ הפק בקופה עכשיו (מנהל)</button><div style="height:8px"></div>
   <button class="sec" id="bBack" style="width:100%">⬅ חזרה לחיפוש</button>
  </section>
- <section id="mine" class="hide"><div id="sumBox" class="hide"></div><div class="seg" id="mineSeg"><button data-f="" class="on">הכל</button><button data-f="ממתין">ממתין</button><button data-f="נמכר">נמכר</button><button data-f="בוטל">בוטל</button></div><div class="mine" id="mineList"></div><button class="sec" id="bBack2" style="width:100%">⬅ חזרה</button><div style="height:8px"></div><button class="sec" id="bOut" style="width:100%">🚪 יציאה (מוכרן אחר)</button></section>
+ <section id="mine" class="hide"><div class="mine" id="mineList"></div><button class="sec" id="bBack2" style="width:100%">⬅ חזרה</button><div style="height:8px"></div><button class="sec" id="bOut" style="width:100%">🚪 יציאה (מוכרן אחר)</button></section>
 </main>
 <input id="snap" type="file" accept="image/*" capture="environment" class="hide">
 <div id="scanBox"><div id="scanInfo">כוון את הברקוד למסגרת</div><div style="position:relative;flex:1;display:flex"><video id="vid" playsinline muted></video><div class="frame"></div></div>
@@ -96,6 +98,7 @@ button{font:inherit;cursor:pointer}
  <div class="vbtn hide" id="ipVid"><button id="ipPlay">▶ סרטון</button><button class="l" id="ipYt">↗ ביוטיוב</button></div>
  <div class="sz2" id="ipSz"></div>
  <div class="row"><button class="sec" id="ipX">✕ סגור</button><button class="big" id="ipAdd" style="flex:2">➕ הוסף לסל</button></div></div></div>
+<div class="ov hide" id="rmP"><div class="sh" id="rmBody"></div></div>
 <div class="msg" id="msg"></div>
 <script>
 var S={ses:'',user:''},C=null,F=null,byBc={},cart=[],pickUser='';
@@ -106,7 +109,7 @@ function toast(t,err){var m=$('msg');m.textContent=t;m.className='msg'+(err?' e'
 // הלבשה: כתובת השרת מגיעה מהקישור (?s=מזהה הפריסה) ונשמרת בטלפון; בלי פרמטר – השרת האחרון / ברירת המחדל
 var DEF_S='AKfycbyH4nZS22Dk3fuAPAakokh0YSMmt7-KD7kCyzT8qaRRdD-1snN_zRwn5MUJiStTo_Ej';
 (function(){try{var q=new URLSearchParams(location.search).get('s');if(q&&/^AKfy[\w-]{20,}$/.test(q)){if(localStorage.getItem('sel_srv')!==q){['sel_ses','sel_cat','sel_cart'].forEach(function(k){localStorage.removeItem(k)})}localStorage.setItem('sel_srv',q);history.replaceState(null,'',location.pathname)}}catch(e){}})();
-var API='https://script.google.com/macros/s/'+((function(){try{return localStorage.getItem('sel_srv')}catch(e){return null}})()||DEF_S)+'/exec',ACT={sellerUsers:'seller_users',sellerLogin:'seller_login',sellerCatalog:'seller_catalog',sellerPush:'seller_push',sellerMyCarts:'seller_mine',sellerCancel:'seller_cancel',sellerSummary:'seller_summary'};
+var API='https://script.google.com/macros/s/'+((function(){try{return localStorage.getItem('sel_srv')}catch(e){return null}})()||DEF_S)+'/exec',ACT={rmInfo:'seller_rinfo',rmSend:'seller_remote',rmStatus:'seller_rstatus',rmCancel:'seller_rcancel',sellerUsers:'seller_users',sellerLogin:'seller_login',sellerCatalog:'seller_catalog',sellerPush:'seller_push',sellerMyCarts:'seller_mine'};
 function runErr(t){if(/הכניסה פגה/.test(t)){S={ses:'',user:''};ls('sel_ses',null);show('login');loadUsers()}toast(t,1)}
 function run(fn,args,ok){fetch(API,{method:'POST',body:JSON.stringify({action:ACT[fn],args:args})}).then(function(r){return r.json()}).then(function(r){if(!r||!r.ok)return runErr(r&&r.error||'שגיאה מהשרת');ok(r.data)}).catch(function(e){runErr('אין חיבור לשרת – בדוק אינטרנט ונסה שוב')})}
 function show(id){['login','shop','cart','mine'].forEach(function(x){$(x).classList.toggle('hide',x!==id)});var li=id!=='login';$('bCart').classList.toggle('hide',!li);$('bMine').classList.toggle('hide',!li)}
@@ -122,7 +125,7 @@ $('bLogin').onclick=function(){if(!pickUser)return toast('בחר את שמך',1)
 $('code').addEventListener('keydown',function(e){if(e.key==='Enter')$('bLogin').click()});
 // ---- קטלוג ----
 function start(){$('hd').textContent='דף מוכרן · '+S.user;show('shop');cart=ls('sel_cart')||[];badge();var c=ls('sel_cat');if(c&&c.items){useCat(c)}$('info').textContent=c?'':'טוען קטלוג…';
- run('sellerCatalog',[S.ses,c&&c.version||''],function(r){if(!r.ok)return toast(r.error,1);amtOk(!!r.amt);brSet(r.branches||[],r.ubranch||'');if(r.same)return;useCat(r);ls('sel_cat',r)})}
+ rmLoad();run('sellerCatalog',[S.ses,c&&c.version||''],function(r){if(!r.ok)return toast(r.error,1);amtOk(!!r.amt);brSet(r.branches||[],r.ubranch||'');if(r.same)return;useCat(r);ls('sel_cat',r)})}
 function useCat(c){C=c;F=c.fields;byBc={};var br={};c.items.forEach(function(it){byBc[String(it[F.bc])]=it;if(it[F.brand])br[it[F.brand]]=1});
  var sel=$('brand').value;$('brand').innerHTML='<option value="">כל החברות</option>'+Object.keys(br).sort().map(function(b){return'<option>'+esc(b)+'</option>'}).join('');$('brand').value=sel;render()}
 function render(){if(!C)return;var Q=norm($('q').value),B=$('brand').value,E=szFrom;
@@ -211,26 +214,7 @@ $('bSend').onclick=function(){if(!cart.length)return toast('הסל ריק',1);va
  if(!$('brRow').classList.contains('hide')&&!$('branch').value)return toast('בחר סניף (למעלה במסך החיפוש)',1);
  $('bSend').disabled=true;run('sellerPush',[S.ses,{items:cart,customer:c,phone:p,note:$('note').value.trim(),branch:curBranch()}],function(r){$('bSend').disabled=false;if(!r.ok)return toast(r.error,1);
  cart=[];ls('sel_cart',cart);badge();$('cust').value=$('phone').value=$('note').value='';show('shop');toast('✔ סל '+r.no+' נשלח לקופה ('+r.total+' ₪'+(r.branch?' · '+r.branch:'')+'). שם הלקוח יופיע לקופאי.')})};
-// ---- הסלים שלי: סיכום (לפי הרשאה בגיליון) + סינון + ביטול סל ----
-var mineL=[],mineF='';
-function loadMine(){$('mineList').textContent='טוען…';run('sellerMyCarts',[S.ses],function(l){mineL=l||[];drawMine()});loadSum('')}
-function drawMine(){var l=mineL.filter(function(x){return!mineF||x.status===mineF||(mineF==='ממתין'&&x.status==='נטען')});
- $('mineList').innerHTML=l.length?l.map(function(x){return'<div><b>סל '+x.no+'</b> · '+esc(x.customer||x.phone)+' · '+x.total+' ₪ · <b>'+esc(x.status)+'</b>'+(x.doc?' · CR-'+esc(x.doc):'')+'<br><span class="sub">'+new Date(x.at).toLocaleString('he-IL')+'</span>'+(x.status==='ממתין'?'<button class="xbtn" data-x="'+esc(x.no)+'">🗑 בטל סל (הלקוח ויתר)</button>':'')+'</div>'}).join(''):'אין סלים.'}
-$('mineSeg').onclick=function(e){var b=e.target.closest('[data-f]');if(!b)return;mineF=b.dataset.f;Array.prototype.forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});drawMine()};
-$('mineList').onclick=function(e){var b=e.target.closest('[data-x]');if(!b||b.disabled)return;var no=b.dataset.x;
- if(!b.classList.contains('ok')){b.classList.add('ok');b.textContent='⚠ לבטל את סל '+no+'? לחץ שוב לאישור';clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('ok');b.textContent='🗑 בטל סל (הלקוח ויתר)'},5000);return}
- clearTimeout(b._t);b.disabled=true;b.textContent='מבטל…';run('sellerCancel',[S.ses,no],function(r){if(!r||!r.ok){b.disabled=false;b.classList.remove('ok');b.textContent='🗑 בטל סל (הלקוח ויתר)';return toast(r&&r.error||'שגיאה',1)}toast('✔ סל '+r.no+' בוטל');loadMine()})};
-function nf(n){return(Math.round((Number(n)||0)*100)/100).toLocaleString('he-IL')}
-function monName(m){var p=String(m).split('-');return p[1]+'/'+p[0]}
-function sumCell(t,a,com){return'<div><small>'+t+'</small><b>'+nf(a.sum)+' ₪</b><small>'+a.carts+' סלים · '+a.items+' פריטים'+(com&&a.com!=null?'<br>עמלה '+nf(a.com)+' ₪':'')+'</small></div>'}
-function sumHtml(r){var h='<div class="sum"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="flex:1">📊 המכירות שלי'+(r.com&&r.pct?' · עמלה '+r.pct+'%':'')+'</b>';
- h+=r.months&&r.months.length>1?'<select id="sumM">'+r.months.map(function(m){return'<option value="'+m+'"'+(m===r.month?' selected':'')+'>'+monName(m)+'</option>'}).join('')+'</select>':'<span class="sub">'+monName(r.month)+'</span>';
- h+='</div><div class="sumg">'+(r.today?sumCell('היום',r.today,r.com)+sumCell('השבוע',r.week,r.com):'')+sumCell(r.month===r.cur?'החודש':'חודש '+monName(r.month),r.month_,r.com)+'</div>';
- h+=r.days&&r.days.length?'<table class="dt"><tr><th>תאריך</th><th>סלים</th><th>פריטים</th><th>סכום ₪</th>'+(r.com?'<th>עמלה ₪</th>':'')+'</tr>'+r.days.map(function(d){var p=d.d.split('-');return'<tr><td>'+p[2]+'/'+p[1]+'</td><td>'+d.carts+'</td><td>'+d.items+'</td><td>'+nf(d.sum)+'</td>'+(r.com?'<td>'+nf(d.com)+'</td>':'')+'</tr>'}).join('')+'</table>':'<div class="sub" style="margin-top:6px">אין מכירות בחודש הזה.</div>';
- return h+'<div class="sub" style="margin-top:6px">לפי מה שנמכר בפועל בקופה (כולל מע"מ, אחרי הנחות).</div></div>'}
-function loadSum(m){run('sellerSummary',[S.ses,m],function(r){var bx=$('sumBox');if(!r||!r.allowed){bx.classList.add('hide');bx.innerHTML='';return}bx.innerHTML=sumHtml(r);bx.classList.remove('hide')})}
-$('sumBox').onchange=function(e){if(e.target.id==='sumM')loadSum(e.target.value)};
-$('bMine').onclick=function(){show('mine');loadMine()};
+$('bMine').onclick=function(){show('mine');$('mineList').textContent='טוען…';run('sellerMyCarts',[S.ses],function(l){$('mineList').innerHTML=l.length?l.map(function(x){return'<div><b>סל '+x.no+'</b> · '+esc(x.customer||x.phone)+' · '+x.total+' ₪ · <b>'+esc(x.status)+'</b>'+(x.doc?' · CR-'+esc(x.doc):'')+'<br><span class="sub">'+new Date(x.at).toLocaleString('he-IL')+'</span></div>'}).join(''):'אין סלים עדיין.'})};
 // ---- סריקה מתמונה (גוגל לא מאפשרת מצלמה חיה בדף הזה) ----
 var det=null;
 function gotCode(code){code=String(code||'').trim();if(byBc[code]){if(navigator.vibrate)navigator.vibrate(60);openItem(code)}else{toast('✖ ברקוד '+code+' לא בקטלוג',1);$('q').value=code;render();if(navigator.vibrate)navigator.vibrate([80,60,80])}}
@@ -259,6 +243,71 @@ $('snap').onchange=async function(){var f=this.files&&this.files[0];if(!f)return
  try{var code=await decode(f);if(code)gotCode(code);else toast('לא זוהה ברקוד – צלם שוב מקרוב, ישר ועם אור, או הקלד את המספר בחיפוש',1)}catch(e){toast(String(e&&e.message||e),1)}
  $('bScan').disabled=false;$('bScan').textContent='📷 סריקת ברקוד'};
 $('bOut').onclick=function(){S={ses:'',user:''};ls('sel_ses',null);$('hd').textContent='דף מוכרן';show('login');loadUsers()};
+
+// ---- 2.8.0: ⚡ הפקה בקופה מהטלפון (מנהל עם "הפקה מהטלפון") – התוסף בעמדה מבצע בלשונית חדשה ----
+var RM=null,RJ=null,rmT=null;
+var PAYS=[['cash','💵 מזומן'],['cc','💳 אשראי'],['split','💵+💳'],['bit','📱 ביט'],['paybox','📱 פייבוקס'],['bank','🏦 העברה'],['cheque','🧾 שיק']];
+var PRNS=[['print8cm','🧾 סרט'],['print8cm_and_exchange_note','🧾 סרט+פתק'],['print','📄 A4'],['','✕ בלי']];
+function rmLoad(){run('rmInfo',[S.ses],function(r){RM=r&&r.allowed?r:null;$('bRemote').classList.toggle('hide',!RM)})}
+function cartTotal(){var t=0;cart.forEach(function(x){if(x.amt)t+=x.amt*x.qty;else{var it=byBc[x.bc];if(it)t+=(Number(rec(it).price)||0)*x.qty}});return Math.round(t*100)/100}
+var rf={m:'cash',plan:'1',n:2,prn:'print8cm',dig:'',st:''};
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function rmForm(){var t=cartTotal(),cashy=rf.m==='cash'||rf.m==='split';if(cashy)rf.dig='';
+ if(!rf.st){var last=ls('sel_rm_st');if(last&&RM.stations.some(function(x){return x.name===last}))rf.st=last;else if(RM.stations.length===1)rf.st=RM.stations[0].name}
+ var h='<h3>⚡ הפקה בקופה · '+t+' ₪</h3><div class="sub">התוסף בעמדה פותח לשונית מכירה חדשה, מכניס את הסל ומפיק אחרי כל הבדיקות. מזומן – באחריותך להכניס למגירה. אשראי – הכרטיס מועבר בפינפאד בעמדה.</div>';
+ var grp={},bo=[];RM.stations.forEach(function(x){var b=x.branch||'';if(!grp[b]){grp[b]=[];bo.push(b)}grp[b].push(x)});
+ var opt=function(x){return'<option value="'+esc(x.name)+'"'+(x.name===rf.st?' selected':'')+'>'+esc(x.name)+(x.branch?' · '+esc(x.branch):'')+'</option>'};
+ h+='<div class="lb">עמדה</div>'+(RM.stations.length?'<select id="rSt">'+(RM.stations.length>1&&!rf.st?'<option value="">בחר עמדה…</option>':'')+(bo.length>1?bo.map(function(b){return'<optgroup label="'+esc(b||'בלי סניף')+'">'+grp[b].map(opt).join('')+'</optgroup>'}).join(''):RM.stations.map(opt).join(''))+'</select>':'<div class="sub" style="color:#b42318">אין עמדה עם "הפקה מרחוק" בגיליון.</div>');
+ h+='<div class="lb">תשלום</div><div class="pg" id="rPay">'+PAYS.map(function(p){return'<button data-m="'+p[0]+'"'+(rf.m===p[0]?' class="on"':'')+'>'+p[1]+'</button>'}).join('')+'</div>';
+ if(rf.m==='cc'||rf.m==='split')h+='<div class="pg" id="rPlan"><button data-t="1"'+(rf.plan==='1'?' class="on"':'')+'>רגיל</button><button data-t="2"'+(rf.plan==='2'?' class="on"':'')+'>תשלומים</button><button data-t="3"'+(rf.plan==='3'?' class="on"':'')+'>קרדיט</button></div>'+(rf.plan!=='1'?'<div class="row"><input id="rN" type="number" inputmode="numeric" min="2" max="36" value="'+rf.n+'" placeholder="מספר תשלומים"></div>':'');
+ if(rf.m==='split')h+='<div class="row"><input id="rCash" type="number" inputmode="decimal" placeholder="כמה במזומן? (השאר באשראי)"></div>';
+ if(rf.m==='bit'||rf.m==='paybox')h+='<div class="row"><input id="rAppr" autocomplete="off" placeholder="מספר אישור '+(rf.m==='bit'?'ביט':'פייבוקס')+'"></div>';
+ if(rf.m==='bank')h+='<div class="row"><input id="rB1" inputmode="numeric" placeholder="בנק (רשות)"><input id="rB2" inputmode="numeric" placeholder="סניף"><input id="rB3" inputmode="numeric" placeholder="חשבון"></div><div class="row"><input id="rB4" type="date" value="'+today()+'"></div>';
+ if(rf.m==='cheque')h+='<div class="row"><input id="rC0" inputmode="numeric" placeholder="מס\' שיק"><input id="rC4" type="date" value="'+today()+'"></div><div class="row"><input id="rC1" inputmode="numeric" placeholder="בנק"><input id="rC2" inputmode="numeric" placeholder="סניף"><input id="rC3" inputmode="numeric" placeholder="חשבון"></div>';
+ h+='<div class="lb">קבלה</div><div class="pg" id="rDig"><button data-d=""'+(!rf.dig?' class="on"':'')+'>🖨 הדפסה בעמדה</button><button data-d="wa" class="wab'+(rf.dig==='wa'?' on':'')+'"'+(cashy?' disabled':'')+'>מקור בוואטסאפ</button><button data-d="mail"'+(rf.dig==='mail'?' class="on"':'')+(cashy?' disabled':'')+'>✉ מקור במייל</button></div>';
+ if(!rf.dig)h+='<div class="pg" id="rPrn">'+PRNS.map(function(p){return'<button data-p="'+p[0]+'"'+(rf.prn===p[0]?' class="on"':'')+'>'+p[1]+'</button>'}).join('')+'</div>';
+ else h+='<div class="sub">מקור ממוחשב: בלי הדפסה בעמדה (שלא יהיו שני מקורות). אחרי ההפקה תשלח את הקישור מהטלפון שלך.</div>';
+ if(cashy)h+='<div class="sub">מקור דיגיטלי – רק בלי מזומן.</div>';
+ h+='<div class="lb">לקוח</div><div class="sub">'+esc(($('cust').value.trim()||'—')+' · '+($('phone').value.trim()||'בלי טלפון'))+' (מהטופס בסל). לקוח חדש – גם שם וגם טלפון.</div>';
+ h+='<div class="lb">הקוד האישי שלך (לאישור ההפקה)</div><input id="rCode" type="text" inputmode="numeric" autocomplete="off" style="-webkit-text-security:disc" placeholder="קוד אישי">';
+ h+='<button class="rmb" id="rGo">⚡ הפק עכשיו</button><div style="height:8px"></div><button class="sec" id="rX" style="width:100%">ביטול</button>';
+ $('rmBody').innerHTML=h}
+function rmKeep(){var v=function(i){return $(i)?$(i).value:''};rf.st=v('rSt')||rf.st;if($('rN'))rf.n=Number($('rN').value)||rf.n;rf._cash=v('rCash');rf._appr=v('rAppr');rf._b=[v('rB1'),v('rB2'),v('rB3'),v('rB4')];rf._c=[v('rC0'),v('rC1'),v('rC2'),v('rC3'),v('rC4')]}
+$('bRemote').onclick=function(){if(!RM)return;if(!cart.length)return toast('הסל ריק',1);RJ=null;rmForm();$('rmP').classList.remove('hide')};
+$('rmP').onclick=function(e){if(e.target.id==='rmP'&&!RJ)$('rmP').classList.add('hide')};
+$('rmBody').onclick=function(e){var b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.id==='rX'){$('rmP').classList.add('hide');return}
+ if(b.dataset.m){rmKeep();rf.m=b.dataset.m;return rmForm()}
+ if(b.dataset.t){rmKeep();rf.plan=b.dataset.t;if(rf.plan==='3'&&rf.n<3)rf.n=3;return rmForm()}
+ if(b.dataset.d!=null){rmKeep();rf.dig=b.dataset.d;return rmForm()}
+ if(b.dataset.p!=null){rmKeep();rf.prn=b.dataset.p;return rmForm()}
+ if(b.id==='rGo')return rmGo();
+ if(b.id==='rCancel')return run('rmCancel',[S.ses,RJ.id],function(r){if(!r.ok)return toast(r.error,1);toast('בוטל');clearTimeout(rmT);RJ=null;$('rmP').classList.add('hide')});
+ if(b.id==='rClose'){clearTimeout(rmT);RJ=null;$('rmP').classList.add('hide');return}
+ if(b.id==='rWa'||b.id==='rMail')return rmShare(b.id==='rWa')};
+function rmGo(){rmKeep();var st=rf.st,code=$('rCode').value;if(!st)return toast('בחר עמדה',1);ls('sel_rm_st',st);if(code.length<4)return toast('הקלד את הקוד האישי',1);
+ var pay={m:rf.m};if(rf.m==='cc'||rf.m==='split')pay.plan={type:rf.plan,n:rf.plan==='1'?0:rf.n};if(rf.m==='split')pay.cash=Number(rf._cash);
+ if(rf.m==='bit'||rf.m==='paybox')pay.appr=rf._appr.trim();if(rf.m==='bank')pay.bank={bank:rf._b[0],branch:rf._b[1],acct:rf._b[2],date:rf._b[3]};
+ if(rf.m==='cheque')pay.chq={no:rf._c[0],bank:rf._c[1],branch:rf._c[2],acct:rf._c[3],date:rf._c[4]};
+ var c=$('cust').value.trim(),p=$('phone').value.trim();
+ $('rGo').disabled=true;$('rGo').textContent='⏳ שולח…';$('rCode').value='';
+ run('rmSend',[S.ses,{station:st,cart:{items:cart,customer:c,phone:p,note:$('note').value.trim()},pay:pay,rcpt:{print:rf.dig?'':rf.prn,digital:rf.dig}},code],function(r){
+  if(!r.ok){$('rGo').disabled=false;$('rGo').textContent='⚡ הפק עכשיו';return toast(r.error,1)}
+  cart=[];ls('sel_cart',cart);badge();renderCart();$('cust').value=$('phone').value=$('note').value='';
+  RJ={id:r.id,no:r.no,total:r.total,station:r.station,pay:r.pay,rcpt:r.rcpt,dig:rf.dig,phone:p,t0:Date.now()};rmShow({status:'ממתין',stage:'נשלח לעמדה '+r.station})})}
+function rmShow(x){if(!RJ)return;var done=x.status==='הופק',bad=x.status==='נכשל'||x.status==='בוטל'||x.status==='פג';
+ var h='<div class="rst'+(done?' ok':bad?' bad':'')+'"><div>'+esc(RJ.station)+' · סל '+esc(RJ.no)+' · '+esc(RJ.total)+' ₪</div><div class="sub">'+esc(RJ.pay)+' · '+esc(RJ.rcpt)+'</div>'+
+  '<div class="big2">'+(done?'✔ הופק':bad?'✖ '+esc(x.status):'<span class="spin"></span> '+esc(x.status==='ממתין'?'ממתין לעמדה':'בהפקה'))+'</div><div>'+esc(x.stage||'')+'</div>'+(x.doc?'<div class="big2">מסמך '+esc(x.doc)+'</div>':'')+'</div>';
+ if(done&&RJ.dig&&x.link){RJ.link=x.link;h+='<button class="rmb wab" id="rWa">📤 שלח מקור בוואטסאפ</button>'.replace('rWa',RJ.dig==='wa'?'rWa':'rMail').replace('📤 שלח מקור בוואטסאפ',RJ.dig==='wa'?'📤 שלח מקור בוואטסאפ':'✉ שלח מקור במייל')}
+ if(x.status==='ממתין')h+='<div style="height:8px"></div><button class="sec" id="rCancel" style="width:100%">✕ בטל (עוד לא נלקח)</button>';
+ if(bad&&x.status==='נכשל')h+='<div class="sub" style="margin-top:6px">המסך נשאר פתוח בעמדה – אפשר להשלים שם (ניסיון נוסף כרגיל).</div>';
+ h+='<div style="height:8px"></div><button class="sec" id="rClose" style="width:100%">'+(done||bad?'סגור':'סגור (ההפקה ממשיכה בעמדה – "הסלים שלי")')+'</button>';
+ $('rmBody').innerHTML=h;
+ clearTimeout(rmT);if(done&&!(RJ.dig&&!x.link&&Date.now()-RJ.t0<60000))return;if(x.status==='בוטל'||x.status==='פג')return;if(Date.now()-RJ.t0>25*60000)return;
+ rmT=setTimeout(function(){if(!RJ)return;run('rmStatus',[S.ses,RJ.id],function(r){if(r&&r.ok)rmShow(r)})},x.status==='נכשל'?6000:3000)}
+function rmShare(wa){var l=RJ&&RJ.link;if(!l)return;var txt='שלום, זו החשבונית/קבלה שלך (מסמך ממוחשב): '+l;
+ if(wa){var ph=String(RJ.phone||'').replace(/\D/g,'');var to=/^0\d{8,9}$/.test(ph)?'972'+ph.slice(1):'';location.href='https://wa.me/'+to+'?text='+encodeURIComponent(txt)}
+ else location.href='mailto:?subject='+encodeURIComponent('החשבונית שלך')+'&body='+encodeURIComponent(txt)}
 // ---- התחלה ----
 $('branch').onchange=function(){ls('sel_branch',this.value)};
 var saved=ls('sel_ses');if(saved&&saved.ses){S=saved;start()}else{show('login');loadUsers()}
