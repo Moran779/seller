@@ -256,8 +256,13 @@ function rmForm(){var t=cartTotal(),cashy=rf.m==='cash'||rf.m==='split';if(cashy
  if(!rf.st){var last=ls('sel_rm_st');if(last&&RM.stations.some(function(x){return x.name===last}))rf.st=last;else if(RM.stations.length===1)rf.st=RM.stations[0].name}
  var h='<h3>⚡ הפקה בקופה · '+t+' ₪</h3><div class="sub">התוסף בעמדה פותח לשונית מכירה חדשה, מכניס את הסל ומפיק אחרי כל הבדיקות. מזומן – באחריותך להכניס למגירה. אשראי – הכרטיס מועבר בפינפאד בעמדה.</div>';
  var grp={},bo=[];RM.stations.forEach(function(x){var b=x.branch||'';if(!grp[b]){grp[b]=[];bo.push(b)}grp[b].push(x)});
- var opt=function(x){return'<option value="'+esc(x.name)+'"'+(x.name===rf.st?' selected':'')+'>'+esc(x.name)+(x.branch?' · '+esc(x.branch):'')+'</option>'};
+ var STL={on:'🟢',busy:'🟡',off:'⚪'},STT={on:'פנויה',busy:'באמצע סליקה / הפקה',off:'לא מחוברת'};
+ var opt=function(x){return'<option value="'+esc(x.name)+'"'+(x.name===rf.st?' selected':'')+'>'+(STL[x.state]||'')+' '+esc(x.name)+(x.branch?' · '+esc(x.branch):'')+(x.state&&x.state!=='on'?' – '+STT[x.state]:'')+'</option>'};
  h+='<div class="lb">עמדה</div>'+(RM.stations.length?'<select id="rSt">'+(RM.stations.length>1&&!rf.st?'<option value="">בחר עמדה…</option>':'')+(bo.length>1?bo.map(function(b){return'<optgroup label="'+esc(b||'בלי סניף')+'">'+grp[b].map(opt).join('')+'</optgroup>'}).join(''):RM.stations.map(opt).join(''))+'</select>':'<div class="sub" style="color:#b42318">אין עמדה עם "הפקה מרחוק" בגיליון.</div>');
+ var cs=RM.stations.filter(function(x){return x.name===rf.st})[0];
+ if(cs&&cs.state==='busy')h+='<div class="sub" style="color:#8a5300">🟡 העמדה באמצע סליקה או הפקה – ההפקה שלך תתחיל כשהיא תסיים. אפשר לבחור עמדה אחרת.</div>';
+ if(cs&&cs.state==='off')h+='<div class="sub" style="color:#b42318">⚪ העמדה לא מחוברת (הקופה סגורה / בלי תוסף פעיל) – ההפקה תחכה עד 15 דק\' ואז תבוטל. עדיף לבחור עמדה אחרת.</div>';
+ h+='<button class="sec" id="rRef" style="width:100%;min-height:38px;margin-top:4px">🔄 רענן מצב עמדות</button>';
  h+='<div class="lb">תשלום</div><div class="pg" id="rPay">'+PAYS.map(function(p){return'<button data-m="'+p[0]+'"'+(rf.m===p[0]?' class="on"':'')+'>'+p[1]+'</button>'}).join('')+'</div>';
  if(rf.m==='cc'||rf.m==='split')h+='<div class="pg" id="rPlan"><button data-t="1"'+(rf.plan==='1'?' class="on"':'')+'>רגיל</button><button data-t="2"'+(rf.plan==='2'?' class="on"':'')+'>תשלומים</button><button data-t="3"'+(rf.plan==='3'?' class="on"':'')+'>קרדיט</button></div>'+(rf.plan!=='1'?'<div class="row"><input id="rN" type="number" inputmode="numeric" min="2" max="36" value="'+rf.n+'" placeholder="מספר תשלומים"></div>':'');
  if(rf.m==='split')h+='<div class="row"><input id="rCash" type="number" inputmode="decimal" placeholder="כמה במזומן? (השאר באשראי)"></div>';
@@ -269,14 +274,17 @@ function rmForm(){var t=cartTotal(),cashy=rf.m==='cash'||rf.m==='split';if(cashy
  else h+='<div class="sub">מקור ממוחשב: בלי הדפסה בעמדה (שלא יהיו שני מקורות). אחרי ההפקה תשלח את הקישור מהטלפון שלך.</div>';
  if(cashy)h+='<div class="sub">מקור דיגיטלי – רק בלי מזומן.</div>';
  h+='<div class="lb">לקוח</div><div class="sub">'+esc(($('cust').value.trim()||'—')+' · '+($('phone').value.trim()||'בלי טלפון'))+' (מהטופס בסל). לקוח חדש – גם שם וגם טלפון.</div>';
- h+='<div class="lb">הקוד האישי שלך (לאישור ההפקה)</div><input id="rCode" type="text" inputmode="numeric" autocomplete="off" style="-webkit-text-security:disc" placeholder="קוד אישי">';
+ h+='<div class="lb">הקוד האישי שלך (לאישור ההפקה)</div><input id="rCode" type="text" inputmode="numeric" autocomplete="off" style="-webkit-text-security:disc" placeholder="קוד אישי" value="'+esc(rf._code||'')+'">';
  h+='<button class="rmb" id="rGo">⚡ הפק עכשיו</button><div style="height:8px"></div><button class="sec" id="rX" style="width:100%">ביטול</button>';
  $('rmBody').innerHTML=h}
-function rmKeep(){var v=function(i){return $(i)?$(i).value:''};rf.st=v('rSt')||rf.st;if($('rN'))rf.n=Number($('rN').value)||rf.n;rf._cash=v('rCash');rf._appr=v('rAppr');rf._b=[v('rB1'),v('rB2'),v('rB3'),v('rB4')];rf._c=[v('rC0'),v('rC1'),v('rC2'),v('rC3'),v('rC4')]}
-$('bRemote').onclick=function(){if(!RM)return;if(!cart.length)return toast('הסל ריק',1);RJ=null;rmForm();$('rmP').classList.remove('hide')};
+function rmKeep(){var v=function(i){return $(i)?$(i).value:''};rf.st=v('rSt')||rf.st;if($('rN'))rf.n=Number($('rN').value)||rf.n;rf._cash=v('rCash');rf._appr=v('rAppr');rf._b=[v('rB1'),v('rB2'),v('rB3'),v('rB4')];rf._c=[v('rC0'),v('rC1'),v('rC2'),v('rC3'),v('rC4')];rf._code=v('rCode')}
+$('rmBody').addEventListener('change',function(e){if(e.target.id==='rSt'){rmKeep();rmForm()}});
+$('bRemote').onclick=function(){if(!RM)return;if(!cart.length)return toast('הסל ריק',1);RJ=null;rmForm();$('rmP').classList.remove('hide');rmRefresh()};
+function rmRefresh(){run('rmInfo',[S.ses],function(r){if(!r||!r.allowed||RJ)return;RM=r;if($('rmP').classList.contains('hide'))return;rmKeep();rmForm()})}
 $('rmP').onclick=function(e){if(e.target.id==='rmP'&&!RJ)$('rmP').classList.add('hide')};
 $('rmBody').onclick=function(e){var b=e.target.closest('button');if(!b||b.disabled)return;
  if(b.id==='rX'){$('rmP').classList.add('hide');return}
+ if(b.id==='rRef'){b.disabled=true;b.textContent='⏳ בודק…';rmRefresh();return}
  if(b.dataset.m){rmKeep();rf.m=b.dataset.m;return rmForm()}
  if(b.dataset.t){rmKeep();rf.plan=b.dataset.t;if(rf.plan==='3'&&rf.n<3)rf.n=3;return rmForm()}
  if(b.dataset.d!=null){rmKeep();rf.dig=b.dataset.d;return rmForm()}
@@ -285,7 +293,7 @@ $('rmBody').onclick=function(e){var b=e.target.closest('button');if(!b||b.disabl
  if(b.id==='rCancel')return run('rmCancel',[S.ses,RJ.id],function(r){if(!r.ok)return toast(r.error,1);toast('בוטל');clearTimeout(rmT);RJ=null;$('rmP').classList.add('hide')});
  if(b.id==='rClose'){clearTimeout(rmT);RJ=null;$('rmP').classList.add('hide');return}
  if(b.id==='rWa'||b.id==='rMail')return rmShare(b.id==='rWa')};
-function rmGo(){rmKeep();var st=rf.st,code=$('rCode').value;if(!st)return toast('בחר עמדה',1);ls('sel_rm_st',st);if(code.length<4)return toast('הקלד את הקוד האישי',1);
+function rmGo(){rmKeep();var st=rf.st,code=$('rCode').value;rf._code='';if(!st)return toast('בחר עמדה',1);ls('sel_rm_st',st);if(code.length<4)return toast('הקלד את הקוד האישי',1);
  var pay={m:rf.m};if(rf.m==='cc'||rf.m==='split')pay.plan={type:rf.plan,n:rf.plan==='1'?0:rf.n};if(rf.m==='split')pay.cash=Number(rf._cash);
  if(rf.m==='bit'||rf.m==='paybox')pay.appr=rf._appr.trim();if(rf.m==='bank')pay.bank={bank:rf._b[0],branch:rf._b[1],acct:rf._b[2],date:rf._b[3]};
  if(rf.m==='cheque')pay.chq={no:rf._c[0],bank:rf._c[1],branch:rf._c[2],acct:rf._c[3],date:rf._c[4]};
