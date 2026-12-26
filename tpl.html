@@ -119,8 +119,9 @@ $('bLogin').onclick=function(){if(!pickU)return msg('בחר את שמך',1);var 
 $('code').onkeydown=function(e){if(e.key==='Enter')$('bLogin').click()};
 $('bOut').onclick=function(){ls('lbl_ses',null);S.ses=null;location.reload()};
 function lost(e){if(/הכניסה|פג/.test(e.message)){ls('lbl_ses',null);S.ses=null;startLogin()}msg(e.message,1)}
+var LEARN=/[?&]learn=1/.test(location.search);if(LEARN)try{history.replaceState(null,'',location.pathname)}catch(e){}
 function enter(){$('login').classList.add('hide');$('bOut').classList.remove('hide');$('who').textContent='· '+(S.user||'');
- run('lbl_me',[S.ses]).then(function(m){if(!m||!m.canTpl){$('noPerm').classList.remove('hide');return}$('main').classList.remove('hide');load()}).catch(lost)}
+ run('lbl_me',[S.ses]).then(function(m){if(!m||!m.canTpl){$('noPerm').classList.remove('hide');return}$('main').classList.remove('hide');load().then(function(){var d=LEARN&&ls('lblt_learn');LEARN=false;if(d&&d.text){ls('lblt_learn',null);learnFrom(d)}})}).catch(lost)}
 // ---------- רשימה ----------
 var L={rows:[],types:[]},CUR=null,SAVED='';
 function load(){return run('lbl_tpl_list',[S.ses]).then(function(r){L=r;$('brl').innerHTML=(r.brands||[]).map(function(b){return '<option value="'+esc(b)+'">'}).join('');drawList();
@@ -164,6 +165,25 @@ document.querySelectorAll('[data-from]').forEach(function(b){b.onclick=function(
  else if(k==='size'){f=document.querySelector('#ed [data-i="12"]');f.value=anchor(x)+'([A-Z0-9\\/]{1,6})'}
  else if(k==='name'){f=document.querySelector('#ed [data-i="13"]');f.value=anchor(x)+'([^\\n]+)'}
  mark();test()}});
+// ---------- למד תבנית מסריקה (מדף הקליטה מאקסל) ----------
+function findIn(t,str){str=String(str||'').trim();if(!str)return null;var re;try{var cs=str.replace(/[\s\-\/.]+/g,'').split('');re=new RegExp(cs.map(reEsc).join('[\\s\\-\\/.]*'),'i')}catch(e){return null}
+ var m=re.exec(t);if(!m)return null;var a=m.index,b=a+m[0].length,ls0=t.lastIndexOf('\n',a-1)+1,le=t.indexOf('\n',b);if(le<0)le=t.length;
+ return {s:m[0],before:t.slice(ls0,a),after:t.slice(b,le),line:t.slice(ls0,le).trim(),prev:(t.slice(0,ls0).replace(/\n+$/,'').split('\n').pop()||'').trim()}}
+function learnFrom(d){var t=String(d.text||''),f=d.f||{},B=String(f.brand||'').toUpperCase().trim(),raw=String(f.raw||'').trim(),sys=String(f.sys||'').trim(),notes=[];
+ var type=sys==='ביגוד'||/^(XXXS|XXS|XS|S|M|L|XL|XXL|XXXL|[2-6]XL|OS)$/i.test(raw)?'ביגוד':sys==='ללא'||(!raw&&(f.eu===''||f.eu==null))?'בלי מידה':'נעליים';
+ var st=findIn(t,f.style),styleRe='',det='';
+ var fmt='$1';if(st){$('oLet').checked=false;$('oFlex').checked=false;var segs=st.s.match(/[A-Za-z0-9]+|[^A-Za-z0-9]+/g)||[],k=0,want=String(f.style).toUpperCase(),pos=0;fmt='';
+  styleRe='\\b'+segs.map(function(g){if(/^[A-Za-z0-9]+$/.test(g)){k++;var j=want.indexOf(g.toUpperCase(),pos);if(j>=0){fmt+=want.slice(pos,j)+'$'+k;pos=j+g.length}else fmt+='$'+k;return '('+gen(g)+')'}return /^\s+$/.test(g)?'\\s*':gen(g)}).join('')+'\\b';fmt+=want.slice(pos);if(k===1&&fmt==='$1')fmt='$1'}else if(f.style)notes.push('המק"ט "'+f.style+'" לא נמצא בטקסט – סמן אותו בדוגמה ולחץ "מהבחירה"');
+ if(B&&t.toUpperCase().indexOf(B)>=0)det=reEsc(B);else if(st)det=gen(st.s);else notes.push('שם החברה לא מופיע בתווית – הוסף ל"זיהוי" מילה שמופיעה רק בתוויות האלה');
+ var nm=findIn(t,f.model),nameRe='';if(nm&&nm.s.length>=3&&!(st&&nm.line===st.line))nameRe=anchor(nm)+'([^\\n]+)';
+ var sizeRe='';if(type==='ביגוד'&&raw){var sz=findIn(t,raw);if(sz&&sz.before.trim())sizeRe=anchor(sz)+'([A-Z0-9\\/]{1,6})'}
+ var w=String(f.width||'').toUpperCase(),width=type!=='נעליים'||!w?'':/^(W|M)$/.test(w)?'W':'קוד';
+ var sysNew=type!=='נעליים'?'':/^UK/.test(sys)?'UK':/^US/.test(sys)?'US':'EU';
+ var v=[B,det,styleRe,fmt,'0','','{שם}',width,sysNew,'כן','נלמד מסריקה'+(d.file?' – '+d.file:''),type,sizeRe,nameRe,B+' – נלמד'];
+ CUR={row:0,brand:''};setVals(v);SAVED='';$('edT').textContent='תבנית חדשה – נלמדה מסריקה ('+(d.file||d.bc||'')+'). בדוק בטבלה ושמור';$('bDup').disabled=true;
+ SM=[{n:(d.file||'סריקה').slice(0,20),t:t}];SI=0;saveSamples();drawSamples();mark();drawList();test();
+ var exp='צפוי: מק"ט '+(f.style||'–')+' · שם '+(f.model||'–')+(type==='בלי מידה'?'':' · מידה '+(raw||f.eu||'–'));
+ $('saveInfo').textContent=exp;if(notes.length)msg(notes.join(' · '),1);else msg('✔ נבנתה תבנית מהסריקה – בדוק שהטבלה מוציאה את הערכים הנכונים, ושמור')}
 // ---------- דוגמאות ----------
 var SM=[],SI=0;
 function skey(){return 'lblt_s_'+(CUR&&CUR.row?'r'+CUR.row:'new')}
