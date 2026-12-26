@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>תבניות תווית</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f3f5f8;color:#1c2430;font-size:15px}
+.hide{display:none!important}
+header{background:#24486e;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header b{font-size:19px}header .sp{flex:1}header a{color:#cfe0f5}
+.wrap{padding:14px;max-width:1700px;margin:0 auto}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}.fld>span{font-size:13px;color:#5b6675}
+input,select,button,textarea{font:inherit}
+input[type=text],input[type=number],select,textarea{border:1px solid #c5ced9;border-radius:8px;padding:7px 9px;min-height:36px;background:#fff}
+button{border:0;border-radius:9px;padding:8px 13px;cursor:pointer;background:#e6ecf3;color:#1c2430;font-weight:bold}
+button.pr{background:#1d7a3a;color:#fff}button.bl{background:#24486e;color:#fff}button.sm{padding:5px 9px;font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+.ltr{direction:ltr;text-align:left}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:12px;align-items:start}
+.list .it{border:1px solid #dde3ea;border-radius:10px;padding:8px 10px;margin-bottom:8px;background:#fff}
+.list .it.on{border-color:#24486e;box-shadow:0 0 0 2px #24486e33}.list .it.off{opacity:.6}
+.list .it b{font-size:15px}.list .it small{display:block;color:#5b6675;margin:3px 0 6px}
+.badge{display:inline-block;border-radius:7px;padding:1px 7px;font-size:12px;font-weight:bold;margin-inline-start:6px}
+.t0{background:#eef8f1;color:#0b4a2a}.t1{background:#efe8fb;color:#6a3fb0}.t2{background:#fff3e0;color:#8a4b00}
+.ed .f2{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ed .rx{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}
+.ed .rx input{width:100%}
+.hint{font-size:13px;color:#5b6675}
+.samp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.tabs button.on{background:#24486e;color:#fff}
+textarea#sTxt{width:100%;height:300px;direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:13px;white-space:pre}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid #e6eaf0;padding:5px 6px;text-align:right;vertical-align:top}
+th{background:#eef2f7;font-size:12.5px}
+td.ok{color:#1d7a3a;font-weight:bold}td.no{color:#b42318;font-weight:bold}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.msg{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1c2430;color:#fff;padding:11px 18px;border-radius:10px;z-index:30;display:none;max-width:90%}
+.msg.e{background:#b42318}
+#login .users{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}#login .users button.on{background:#24486e;color:#fff}
+.dirty{color:#a15c00;font-weight:bold}
+</style>
+</head>
+<body>
+<header><b>🏷 תבניות תווית</b><span id="who"></span><span class="sp"></span><a href="./batch.html">📥 קליטה מאקסל</a><a href="./label.html">📷 קליטה בטלפון</a><button id="bOut" class="hide">יציאה</button></header>
+<div class="wrap">
+<div id="login" class="card hide"><b>כניסה</b><div class="users" id="users">טוען…</div>
+ <div class="row"><input id="code" type="text" inputmode="numeric" autocomplete="off" style="-webkit-text-security:disc" placeholder="קוד אישי"><button class="bl" id="bLogin">כניסה</button></div></div>
+<div id="noPerm" class="card hide">אין לך הרשאה למסך הזה. בגיליון, בלשונית "משתמשים", צריך TRUE בעמודה "עריכת תבניות".</div>
+
+<div id="main" class="grid hide">
+ <div class="card list">
+  <div class="row" style="margin-bottom:10px"><button class="bl" id="bNew">➕ תבנית חדשה</button><button id="bRef" class="sm">🔄 רענן</button></div>
+  <input type="text" id="flt" placeholder="סינון…" style="width:100%;margin-bottom:8px">
+  <div id="lst">טוען…</div>
+ </div>
+ <div>
+  <div class="card ed" id="ed">
+   <div class="row" style="justify-content:space-between;margin-bottom:10px"><b id="edT">בחר תבנית מהרשימה, או "תבנית חדשה"</b><span id="dirty" class="dirty"></span></div>
+   <div class="f2">
+    <label class="fld"><span>חברה *</span><input type="text" data-i="0" list="brl" class="ltr"></label>
+    <label class="fld"><span>שם התבנית (לתצוגה)</span><input type="text" data-i="14" placeholder="למשל: NIKE ביגוד"></label>
+    <label class="fld"><span>סוג מוצר</span><select data-i="11"><option>נעליים</option><option>ביגוד</option><option>בלי מידה</option></select></label>
+    <label class="fld"><span>פעילה</span><select data-i="9"><option>כן</option><option>לא</option></select></label>
+   </div>
+   <div class="hint" id="typeHint" style="margin:6px 0 10px"></div>
+   <div class="rx"><label class="fld"><span>זיהוי התווית (ביטוי) – מילים שמופיעות רק בתוויות האלה</span><input type="text" data-i="1" class="ltr"></label><button class="sm" data-from="det">⬅ מהבחירה</button></div>
+   <div class="rx" style="margin-top:8px"><label class="fld"><span>ביטוי מק"ט – הקבוצות ( ) הן $1 $2</span><input type="text" data-i="2" class="ltr"></label><button class="sm" data-from="sty">⬅ מהבחירה</button></div>
+   <div class="row hint" style="margin:4px 0"><label><input type="checkbox" id="oLet"> אותיות קבועות (כמו בדוגמה)</label><label><input type="checkbox" id="oFlex"> אורך גמיש (±1)</label></div>
+   <div class="f2" style="margin-top:6px">
+    <label class="fld"><span>תבנית מק"ט</span><input type="text" data-i="3" class="ltr" placeholder="$1"></label>
+    <label class="fld"><span>אותיות בתחילת המק"ט (תיקון 1→I, 0→O)</span><input type="number" data-i="4" min="0" max="5"></label>
+    <label class="fld"><span>תוספת למק"ט</span><select data-i="5"><option value="">–</option><option>רוחב</option><option>צבע</option></select></label>
+    <label class="fld"><span>תבנית שם לקטלוג</span><input type="text" data-i="6" placeholder="{שם} {צבע}"></label>
+   </div>
+   <div class="pick hint">להוספה לתבנית השם: <button class="sm" data-ins="{שם}">{שם}</button><button class="sm" data-ins="{צבע}">{צבע}</button><button class="sm" data-ins="{רוחב}">{רוחב}</button><button class="sm" data-ins='{מק"ט}'>{מק"ט}</button></div>
+   <div class="f2 shoe">
+    <label class="fld"><span>רוחב</span><select data-i="7"><option value="">–</option><option value="קוד">קוד (2E / 4E / D)</option><option value="W">W (WIDE → W, אחרת M)</option></select></label>
+    <label class="fld"><span>שיטת מידה לדגם חדש</span><select data-i="8"><option>EU</option><option>UK</option><option>US</option></select></label>
+   </div>
+   <div class="rx cloth" style="margin-top:8px"><label class="fld"><span>ביטוי מידה (לא חובה – בלי ביטוי: SIZE / TAILLE / S M L XL / OS נמצאים לבד)</span><input type="text" data-i="12" class="ltr"></label><button class="sm" data-from="size">⬅ מהבחירה</button></div>
+   <div class="rx" style="margin-top:8px"><label class="fld"><span>ביטוי שם (לא חובה – בלי ביטוי השם נבחר לבד)</span><input type="text" data-i="13" class="ltr"></label><button class="sm" data-from="name">⬅ מהבחירה</button></div>
+   <label class="fld" style="margin-top:8px"><span>הערות</span><input type="text" data-i="10"></label>
+   <div class="row" style="margin-top:12px"><button class="pr" id="bSave" disabled>💾 שמור בגיליון</button><button id="bDup" disabled>⧉ שכפל לתבנית חדשה</button><button id="bTest">▶ בדוק עכשיו</button><span class="hint" id="saveInfo"></span></div>
+  </div>
+
+  <div class="card">
+   <div class="row" style="justify-content:space-between"><b>תוויות לדוגמה</b>
+    <span class="row"><label class="fld"><span>תמונה של תווית</span><input type="file" id="fImg" accept="image/*" multiple></label><button id="bTxt" class="sm">➕ הדבק טקסט</button><button id="bDel" class="sm">🗑 הסר דוגמה</button></span></div>
+   <div class="hint" style="margin:6px 0">סמן בעכבר בטקסט את המק"ט / השם / המידה ולחץ "⬅ מהבחירה" ליד השדה. הדוגמאות נשמרות בדפדפן הזה בלבד.</div>
+   <div class="samp">
+    <div><div class="tabs" id="tabs"></div><textarea id="sTxt" spellcheck="false" placeholder="אין דוגמה – העלה תמונה של תווית או הדבק טקסט"></textarea></div>
+    <div><b>מה התבנית מוציאה מכל דוגמה</b><div id="res" class="hint" style="margin-top:6px">אין עדיין דוגמאות.</div></div>
+   </div>
+  </div>
+ </div>
+</div>
+</div>
+<datalist id="brl"></datalist>
+<div class="msg" id="msg"></div>
+<script>
+var DEF_S='AKfycbyH4nZS22Dk3fuAPAakokh0YSMmt7-KD7kCyzT8qaRRdD-1snN_zRwn5MUJiStTo_Ej';
+(function(){try{var q=new URLSearchParams(location.search).get('s');if(q&&/^AKfy[\w-]{20,}$/.test(q)){if(localStorage.getItem('lbl_srv')!==q)localStorage.removeItem('lbl_ses');localStorage.setItem('lbl_srv',q);history.replaceState(null,'',location.pathname)}}catch(e){}})();
+var API='https://script.google.com/macros/s/'+((function(){try{return localStorage.getItem('lbl_srv')}catch(e){return null}})()||DEF_S)+'/exec';
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+var tm;function msg(t,e){var m=$('msg');m.textContent=t;m.className='msg'+(e?' e':'');m.style.display='block';clearTimeout(tm);tm=setTimeout(function(){m.style.display='none'},e?7000:3500)}
+function run(action,args){return fetch(API,{method:'POST',body:JSON.stringify({action:action,args:args})}).then(function(r){return r.json()}).then(function(r){if(!r||!r.ok)throw new Error(r&&r.error||'שגיאה מהשרת');if(r.data&&r.data.ok===false){var e=new Error(r.data.error||'שגיאה');e.data=r.data;throw e}return r.data},function(e){if(e&&e.data)throw e;throw new Error(e&&e.message&&!/fetch/i.test(e.message)?e.message:'אין חיבור לשרת – בדוק אינטרנט ונסה שוב')})}
+var S={ses:ls('lbl_ses'),user:ls('lbl_user')};
+// ---------- כניסה (אותה כניסה כמו "קליטת תוויות") ----------
+var pickU='';
+function startLogin(){$('login').classList.remove('hide');$('main').classList.add('hide');run('lbl_users',[]).then(function(u){$('users').innerHTML=u.length?u.map(function(n){return '<button data-u="'+esc(n)+'">'+esc(n)+'</button>'}).join(''):'אין משתמשים עם הרשאה.';if(u.length===1){pickU=u[0];$('users').firstChild.classList.add('on')}}).catch(function(e){$('users').textContent=e.message})}
+$('users').onclick=function(e){var b=e.target.closest('[data-u]');if(!b)return;pickU=b.dataset.u;[].forEach.call($('users').children,function(x){x.classList.toggle('on',x===b)});$('code').focus()};
+$('bLogin').onclick=function(){if(!pickU)return msg('בחר את שמך',1);var c=$('code').value;$('code').value='';run('lbl_login',[pickU,c]).then(function(r){S.ses=r.ses;S.user=r.user||pickU;ls('lbl_ses',S.ses);ls('lbl_user',S.user);enter()}).catch(function(e){msg(e.message,1)})};
+$('code').onkeydown=function(e){if(e.key==='Enter')$('bLogin').click()};
+$('bOut').onclick=function(){ls('lbl_ses',null);S.ses=null;location.reload()};
+function lost(e){if(/הכניסה|פג/.test(e.message)){ls('lbl_ses',null);S.ses=null;startLogin()}msg(e.message,1)}
+function enter(){$('login').classList.add('hide');$('bOut').classList.remove('hide');$('who').textContent='· '+(S.user||'');
+ run('lbl_me',[S.ses]).then(function(m){if(!m||!m.canTpl){$('noPerm').classList.remove('hide');return}$('main').classList.remove('hide');load()}).catch(lost)}
+// ---------- רשימה ----------
+var L={rows:[],types:[]},CUR=null,SAVED='';
+function load(){return run('lbl_tpl_list',[S.ses]).then(function(r){L=r;$('brl').innerHTML=(r.brands||[]).map(function(b){return '<option value="'+esc(b)+'">'}).join('');drawList();
+ if(CUR&&CUR.row){var x=L.rows.filter(function(y){return y.row===CUR.row})[0];if(x&&!isDirty())open(x)}}).catch(lost)}
+var TCLS={'נעליים':'t0','ביגוד':'t1','בלי מידה':'t2'};
+function drawList(){var q=$('flt').value.trim().toUpperCase();
+ $('lst').innerHTML=L.rows.filter(function(x){return !q||(x.v[0]+' '+x.v[14]+' '+x.v[11]).toUpperCase().indexOf(q)>=0}).map(function(x){var v=x.v;
+  return '<div class="it'+(v[9]==='לא'?' off':'')+(CUR&&CUR.row===x.row?' on':'')+'"><b>'+esc(v[14]||v[0])+'</b><span class="badge '+(TCLS[v[11]]||'t0')+'">'+esc(v[11])+'</span>'+(v[9]==='לא'?'<span class="badge" style="background:#eee">כבויה</span>':'')+
+  '<small class="ltr">'+esc(v[0])+' · '+esc(String(v[2]).slice(0,40))+'</small><button class="sm" data-open="'+x.row+'">פתח</button> <button class="sm" data-dup="'+x.row+'">⧉ שכפל</button></div>'}).join('')||'אין תבניות.'}
+$('flt').oninput=drawList;$('bRef').onclick=load;
+$('lst').onclick=function(e){var b=e.target.closest('button');if(!b)return;var row=+(b.dataset.open||b.dataset.dup),x=L.rows.filter(function(y){return y.row===row})[0];if(!x)return;
+ if(isDirty()&&!confirm('יש שינויים שלא נשמרו. להמשיך בלי לשמור?'))return;if(b.dataset.dup)dup(x.v);else open(x)};
+// ---------- עריכה ----------
+function fields(){return [].slice.call(document.querySelectorAll('#ed [data-i]'))}
+function vals(){var v=[];for(var i=0;i<15;i++)v.push('');fields().forEach(function(f){v[+f.dataset.i]=f.value.trim()});return v}
+function setVals(v){fields().forEach(function(f){var x=v[+f.dataset.i];x=x==null?'':String(x);if(f.tagName==='SELECT'&&x&&![].some.call(f.options,function(o){return o.value===x})){var o=document.createElement('option');o.value=o.textContent=x;f.appendChild(o)}f.value=x;if(f.tagName==='SELECT'&&f.selectedIndex<0)f.selectedIndex=0});typeUI()}
+function isDirty(){return CUR&&JSON.stringify(vals())!==SAVED}
+function mark(){$('dirty').textContent=isDirty()?'● לא נשמר':'';$('bSave').disabled=!CUR||!isDirty()&&!!CUR.row}
+function open(x){CUR={row:x.row,brand:x.v[0]};setVals(x.v);SAVED=JSON.stringify(vals());$('edT').textContent='עריכה: '+(x.v[14]||x.v[0])+' (שורה '+x.row+' בגיליון)';$('bDup').disabled=false;$('saveInfo').textContent='';mark();drawList();loadSamples();test()}
+function dup(v){v=v.slice();v[14]=(v[14]||v[0])+' (עותק)';CUR={row:0,brand:''};setVals(v);SAVED='';$('edT').textContent='תבנית חדשה (עותק) – עדיין לא נשמרה';$('bDup').disabled=true;mark();drawList();loadSamples();test()}
+$('bNew').onclick=function(){if(isDirty()&&!confirm('יש שינויים שלא נשמרו. להמשיך?'))return;CUR={row:0,brand:''};setVals(['','','','$1','0','','{שם}','','EU','כן','','נעליים','','','']);SAVED='';$('edT').textContent='תבנית חדשה – עדיין לא נשמרה';$('bDup').disabled=true;mark();drawList();loadSamples();test()};
+$('bDup').onclick=function(){if(CUR)dup(vals())};
+var TH={'נעליים':'נעליים: המידה נקראת כ-EU / UK / US / CM ומומרת ל-EU לפי הקטלוג (כמו היום).','ביגוד':'ביגוד: המידה נשמרת כפי שהיא (S / M / L / XL / 10 / 14 / OS), בלי המרה ל-EU. "ONE SIZE" / "O/S" נשמרים כ-OS.','בלי מידה':'בלי מידה: מזרן יוגה, כדור, בקבוק – לא מחפשים מידה; כל ברקוד הוא פריט.'};
+function typeUI(){var t=document.querySelector('#ed [data-i="11"]').value;$('typeHint').textContent=TH[t]||'';[].forEach.call(document.querySelectorAll('#ed .shoe'),function(e){e.classList.toggle('hide',t!=='נעליים')});[].forEach.call(document.querySelectorAll('#ed .cloth'),function(e){e.classList.toggle('hide',t!=='ביגוד')})}
+var tt;$('ed').addEventListener('input',function(e){if(!e.target.dataset||e.target.dataset.i==null)return;if(e.target.dataset.i==='11')typeUI();mark();clearTimeout(tt);tt=setTimeout(test,700)});
+$('ed').addEventListener('change',function(e){if(e.target.dataset&&e.target.dataset.i!=null){if(e.target.dataset.i==='11')typeUI();mark();clearTimeout(tt);tt=setTimeout(test,300)}});
+document.querySelector('.pick').onclick=function(e){var b=e.target.closest('[data-ins]');if(!b)return;var f=document.querySelector('#ed [data-i="6"]');f.value=(f.value+' '+b.dataset.ins).replace(/\s+/g,' ').trim();mark();test()};
+$('bSave').onclick=function(){if(!CUR)return;var v=vals();if(!v[0])return msg('חסרה חברה',1);$('bSave').disabled=true;
+ run('lbl_tpl_save',[S.ses,CUR.row||0,v,CUR.brand||'']).then(function(r){var newRow=!CUR.row;CUR={row:r.row,brand:v[0].toUpperCase()};SAVED=JSON.stringify(vals());moveSamples(newRow);mark();msg('✔ התבנית נשמרה בגיליון');var info='✔ נשמר בשורה '+r.row+' · '+new Date().toLocaleTimeString('he-IL');load().then(function(){$('saveInfo').textContent=info})}).catch(function(e){mark();lost(e)})};
+// ---------- ביטוי מהבחירה ----------
+function reEsc(s){return s.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')}
+function gen(s){var keep=$('oLet').checked,flex=$('oFlex').checked,out='',runs=s.match(/\d+|[A-Za-z]+|\s+|./g)||[];
+ runs.forEach(function(p){var n=p.length,q=flex&&n>1?'{'+(n-1)+','+(n+1)+'}':n>1?'{'+n+'}':'';
+  if(/^\d+$/.test(p))out+='\\d'+q;else if(/^[A-Za-z]+$/.test(p))out+=keep?p.toUpperCase():'[A-Z]'+q;else if(/^\s+$/.test(p))out+='\\s*';else out+=reEsc(p)});return out}
+function sel(){var t=$('sTxt'),a=t.selectionStart,b=t.selectionEnd;if(a===b)return null;var v=t.value,ls0=v.lastIndexOf('\n',a-1)+1,le=v.indexOf('\n',b);if(le<0)le=v.length;
+ return {s:v.slice(a,b).trim(),before:v.slice(ls0,a),after:v.slice(b,le),line:v.slice(ls0,le).trim(),prev:(v.slice(0,ls0).replace(/\n+$/,'').split('\n').pop()||'').trim()}}
+function anchor(x){var lab=x.before.replace(/\s+$/,'');if(lab.trim())return reEsc(lab.trim().slice(-14))+'\\s*';if(x.prev)return reEsc(x.prev.slice(-24))+'\\s*\\n\\s*';return '^\\s*'}
+document.querySelectorAll('[data-from]').forEach(function(b){b.onclick=function(){var x=sel();if(!x||!x.s)return msg('סמן קודם בעכבר את הטקסט בתווית לדוגמה',1);var k=b.dataset.from,f,v;
+ if(k==='det'){f=document.querySelector('#ed [data-i="1"]');v=reEsc(x.s.toUpperCase());f.value=f.value?f.value+'|'+v:v}
+ else if(k==='sty'){f=document.querySelector('#ed [data-i="2"]');f.value='\\b('+gen(x.s)+')\\b';document.querySelector('#ed [data-i="3"]').value='$1'}
+ else if(k==='size'){f=document.querySelector('#ed [data-i="12"]');f.value=anchor(x)+'([A-Z0-9\\/]{1,6})'}
+ else if(k==='name'){f=document.querySelector('#ed [data-i="13"]');f.value=anchor(x)+'([^\\n]+)'}
+ mark();test()}});
+// ---------- דוגמאות ----------
+var SM=[],SI=0;
+function skey(){return 'lblt_s_'+(CUR&&CUR.row?'r'+CUR.row:'new')}
+function loadSamples(){SM=ls(skey())||(CUR&&!CUR.row?ls('lblt_s_last')||[]:[]);SI=0;drawSamples()}
+function saveSamples(){try{ls(skey(),SM);ls('lblt_s_last',SM)}catch(e){msg('אין מקום לשמור את הדוגמאות בדפדפן',1)}}
+function moveSamples(newRow){if(newRow){try{ls(skey(),SM)}catch(e){}}}
+function drawSamples(){$('tabs').innerHTML=SM.map(function(s,i){return '<button class="sm'+(i===SI?' on':'')+'" data-s="'+i+'">'+esc(s.n||('דוגמה '+(i+1)))+'</button>'}).join('');$('sTxt').value=SM[SI]?SM[SI].t:'';$('bDel').disabled=!SM.length}
+$('tabs').onclick=function(e){var b=e.target.closest('[data-s]');if(!b)return;SI=+b.dataset.s;drawSamples()};
+$('sTxt').oninput=function(){if(!SM[SI])SM[SI]={n:'דוגמה '+(SI+1),t:''};SM[SI].t=this.value;saveSamples();clearTimeout(tt);tt=setTimeout(test,800)};
+$('bTxt').onclick=function(){SM.push({n:'דוגמה '+(SM.length+1),t:''});SI=SM.length-1;drawSamples();$('sTxt').focus()};
+$('bDel').onclick=function(){if(!SM.length)return;SM.splice(SI,1);SI=Math.max(0,SI-1);saveSamples();drawSamples();test()};
+function small(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.88).split(',')[1])};im.onerror=function(){no(new Error('לא הצלחתי לפתוח את התמונה '+f.name))};im.src=u})}
+$('fImg').onchange=function(){var fs=[].slice.call(this.files||[]);this.value='';if(!fs.length)return;
+ (function next(){if(!fs.length){saveSamples();drawSamples();test();return}var f=fs.shift();msg('⏳ קורא את התווית '+f.name+'…');
+  small(f).then(function(b){return run('lbl_tpl_ocr',[S.ses,b])}).then(function(r){SM.push({n:f.name.replace(/\.\w+$/,'').slice(0,20),t:r.text});SI=SM.length-1;drawSamples()}).catch(lost).then(next)})()};
+// ---------- בדיקה ----------
+var tn=0;
+function test(){if(!CUR||!S.ses)return;var texts=SM.map(function(s){return s.t}).filter(function(t){return t&&t.trim()});if(!texts.length){$('res').textContent='אין עדיין דוגמאות – העלה תמונה של תווית או הדבק טקסט.';return}
+ var v=vals();if(!v[0]){$('res').textContent='מלא חברה כדי לבדוק.';return}var my=++tn;$('res').textContent='⏳ בודק…';
+ run('lbl_tpl_test',[S.ses,v,texts]).then(function(r){if(my!==tn)return;var t=v[11];
+  var rows=[['זוהתה',function(x){return x.detect}],['מק"ט',function(x){return x.style}],['שם לקטלוג',function(x){return x.model}],['צבע',function(x){return x.color}]];
+  if(t==='נעליים')rows.push(['רוחב',function(x){return x.width}],['מידה EU',function(x){return x.eu===''?'':x.eu+(x.euSure?'':' ?')}],['שיטה / מידה',function(x){return x.sys+' '+x.raw}]);
+  if(t==='ביגוד')rows.push(['מידה',function(x){return x.raw}]);
+  rows.push(['ברקודים בטקסט',function(x){return (x.codes||[]).join(', ')}],['דגם דומה בקטלוג',function(x){return x.same||x.sibling}]);
+  var h='<table><tr><th></th>'+r.res.map(function(x,i){return '<th>'+esc((SM.filter(function(s){return s.t&&s.t.trim()})[i]||{}).n||('דוגמה '+(i+1)))+'</th>'}).join('')+'</tr>';
+  rows.forEach(function(rw){h+='<tr><th>'+rw[0]+'</th>'+r.res.map(function(x){var val=rw[1](x);if(rw[0]==='זוהתה')return '<td class="'+(val?'ok':'no')+'">'+(val?'✔':'✖ הזיהוי לא תפס')+'</td>';
+   var need=rw[0]==='מק"ט'||rw[0]==='שם לקטלוג'||(rw[0]==='מידה'&&t==='ביגוד')||(rw[0]==='מידה EU'&&t==='נעליים');return '<td class="'+(val?'':need?'no':'')+'"><span class="ltr">'+esc(val||(need?'✖ לא נמצא':''))+'</span></td>'}).join('')+'</tr>'});
+  var ok=r.res.filter(function(x){return x.detect&&x.style&&(t==='בלי מידה'||(t==='ביגוד'?x.raw:x.eu!==''))}).length;
+  $('res').innerHTML='<div style="margin-bottom:6px"><b>'+ok+' מתוך '+r.res.length+'</b> דוגמאות פוענחו (זיהוי + מק"ט'+(t==='בלי מידה'?'':' + מידה')+')</div>'+h+'</table>'}).catch(function(e){if(my===tn){$('res').innerHTML='<span style="color:#b42318">'+esc(e.message)+'</span>';if(/הכניסה|פג/.test(e.message))lost(e)}})}
+$('bTest').onclick=test;
+window.addEventListener('beforeunload',function(e){if(isDirty()){e.preventDefault();e.returnValue=''}});
+if(S.ses)enter();else startLogin();
+</script>
+</body>
+</html>
