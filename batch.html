@@ -62,6 +62,8 @@ tr.warn{background:#fff9ec}tr.fail{background:#fff2f0}
   <div class="row" style="margin-top:10px">
    <label class="tg"><input type="checkbox" id="tCat" checked> ברקוד שכבר בקטלוג (פריטים) – בלי פענוח, רק סופרים כמות</label>
    <label class="tg"><input type="checkbox" id="tStk"> גם לקליטת מלאי</label>
+   <label class="tg" title="כבוי = השרת מעלה עותק של התמונה לתיקייה פרטית בדרייב (כמו קודם). דלוק = התמונות כבר בתיקייה בדרייב (מסונכרנת לכונן G) – מקשרים לקובץ הקיים, בלי עותק"><input type="checkbox" id="tDrv"> התמונות כבר בדרייב (כונן G) – קישור בלי עותק</label>
+   <label class="fld tg hide" id="drvBox"><span>התיקייה בדרייב (קישור, או שם התיקייה)</span><input id="drvRef" style="width:300px" placeholder="https://drive.google.com/drive/folders/… או: תוויות דצמבר"><button class="bl" id="bDrv" type="button">בדוק</button><span id="drvOk" class="hint"></span></label>
    <label class="fld tg hide" id="locBox"><span>איתור לכל השורות</span><input type="number" id="locAll" min="1" style="width:110px"></label>
   </div>
   <div class="hint" style="margin-top:8px">התמונות נשארות במחשב עד הסריקה; כל תמונה נשלחת לפענוח (OCR של גוגל) ונשמרת בתיקייה פרטית בדרייב, והקישור נכנס ל"פריטים חדשים". ברקוד שמופיע כמה פעמים – מפוענח פעם אחת. ברקוד שכבר פוענח (גם בעבר בדפדפן הזה) – לא מפוענח שוב.</div>
@@ -114,6 +116,12 @@ $('fx').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileRead
   opts($('cBc'),/ברקוד|barcode|ean|upc/i);opts($('cImg'),/תמונ|קובץ|לינק|קישור|path|file|image|img/i);opts($('cBr'),/חברה|מותג|brand/i,1);opts($('cQ'),/כמות|qty|quantity/i,1);build()}catch(e){msg('לא הצלחתי לקרוא את הקובץ: '+e.message,1)}};rd.readAsArrayBuffer(f)};
 ['cBc','cImg','cBr','cQ'].forEach(function(id){$(id).onchange=build});
 $('fd').onchange=function(){FILES={};[].forEach.call(this.files,function(f){if(/\.(jpe?g|png|webp|heic|bmp)$/i.test(f.name))FILES[f.name.toLowerCase()]=f});msg('נטענו '+Object.keys(FILES).length+' תמונות מהתיקייה');build()};
+var DRV=ls('lblb_drv')||{on:false,ref:'',ok:''};$('tDrv').checked=!!DRV.on;$('drvRef').value=DRV.ref||'';$('drvBox').classList.toggle('hide',!DRV.on);$('drvOk').textContent=DRV.ok?'✔ '+DRV.ok:'';
+function drvSave(){DRV.on=$('tDrv').checked;DRV.ref=$('drvRef').value.trim();ls('lblb_drv',DRV)}
+$('tDrv').onchange=function(){drvSave();$('drvBox').classList.toggle('hide',!this.checked)};
+$('drvRef').oninput=function(){DRV.ok='';$('drvOk').textContent='';drvSave()};
+$('bDrv').onclick=function(){drvSave();if(!DRV.ref)return msg('הדבק את הקישור לתיקייה בדרייב או כתוב את שמה',1);$('drvOk').textContent='⏳';run('lbl_bdrive',[S.ses,DRV.ref]).then(function(r){DRV.ok=r.name;ls('lblb_drv',DRV);$('drvOk').textContent='✔ '+r.name}).catch(function(e){$('drvOk').textContent='';msg(e.message,1)})};
+function drvSrc(){return $('tDrv').checked?{mode:'drive',folder:$('drvRef').value.trim()}:null}
 $('tStk').onchange=function(){$('locBox').classList.toggle('hide',!this.checked);$('bStock').classList.toggle('hide',!this.checked);render()};
 $('locAll').oninput=function(){var v=this.value.trim();ROWS.forEach(function(r){if(!r.locSet)r.loc=v});render()};
 $('tAll').onchange=function(){ROWS.forEach(function(r){if(r.st==='warn')r.pick=$('tAll').checked});render()};
@@ -133,12 +141,12 @@ function applyRes(x,r,fromCache){x.res=r;x.f={brand:r.brand||'',style:r.style||'
  else{x.st=r.sure?'ok':'warn';x.pick=r.sure||$('tAll').checked}}
 // ---------- סריקה בלולאה ----------
 var RUN=false;
-$('bScan').onclick=function(){RUN=true;$('bScan').classList.add('hide');$('bStop').classList.remove('hide');loop()};
+$('bScan').onclick=function(){if($('tDrv').checked&&!$('drvRef').value.trim())return msg('מצב "כבר בדרייב": הדבק את הקישור לתיקייה ולחץ "בדוק"',1);RUN=true;$('bScan').classList.add('hide');$('bStop').classList.remove('hide');loop()};
 $('bStop').onclick=function(){RUN=false;$('bStop').textContent='⏳ עוצר אחרי התמונה הנוכחית…'};
 function todo(){return ROWS.filter(function(x){return (x.st==='wait'||x.st==='fail')&&x.fo&&!x.tried})}
 function loop(){var q=todo(),all=ROWS.filter(function(x){return x.fo}).length;prog(all);if(!RUN||!q.length){RUN=false;$('bScan').classList.remove('hide');$('bStop').classList.add('hide');$('bStop').textContent='⏸ עצור';ROWS.forEach(function(x){x.tried=false});render();if(!q.length)msg('✔ הסריקה הסתיימה');return}
  var x=q[0];x.tried=true;x.st='scan';render();
- small(x.fo).then(function(b64){return run('lbl_bscan',[S.ses,b64,x.brand||$('brAll').value||'',x.bc,x.file])}).then(function(r){applyRes(x,r);var c=Object.assign({},r);delete c.text;CACHE[x.bc]=c;try{ls('lblb_cache',CACHE)}catch(e){};x.text=r.text}).catch(function(e){x.st='fail';x.why=[e.message];if(/הכניסה|פג/.test(e.message)){RUN=false;ls('lbl_ses',null);msg('הכניסה פגה – היכנס שוב והמשך',1);startLogin()}})
+ small(x.fo).then(function(b64){return run('lbl_bscan',[S.ses,b64,x.brand||$('brAll').value||'',x.bc,x.file,drvSrc()])}).then(function(r){applyRes(x,r);var c=Object.assign({},r);delete c.text;CACHE[x.bc]=c;try{ls('lblb_cache',CACHE)}catch(e){};x.text=r.text}).catch(function(e){x.st='fail';x.why=[e.message];if(/הכניסה|פג/.test(e.message)){RUN=false;ls('lbl_ses',null);msg('הכניסה פגה – היכנס שוב והמשך',1);startLogin()}})
  .then(function(){render();setTimeout(loop,300)})}
 function prog(all){var d=ROWS.filter(function(x){return x.fo&&x.st!=='wait'&&x.st!=='scan'}).length;$('pb').style.width=(all?Math.round(d/all*100):0)+'%';$('pt').textContent=all?d+' / '+all+' תמונות':''}
 function small(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.88).split(',')[1])};im.onerror=function(){no(new Error('לא הצלחתי לפתוח את התמונה '+f.name+' (HEIC? שמור כ-JPG)'))};im.src=u})}
