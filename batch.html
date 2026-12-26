@@ -58,6 +58,7 @@ button.lrn{display:block;margin-top:4px;padding:3px 8px;font-size:12px;backgroun
    <label class="fld"><span>עמודת תמונה (נתיב / שם קובץ)</span><select id="cImg"></select></label>
    <label class="fld"><span>עמודת חברה (לא חובה)</span><select id="cBr"></select></label>
    <label class="fld"><span>עמודת כמות (לא חובה)</span><select id="cQ"></select></label>
+   <label class="fld"><span>עמודת איתור (לא חובה)</span><select id="cLoc"></select></label>
    <label class="fld"><span>חברה לכל הקובץ (לא חובה)</span><select id="brAll"></select></label>
   </div>
   <div class="row" style="margin-top:10px">
@@ -128,13 +129,15 @@ async function scanCodes(c){var out=[];
  }catch(e){}
  return out}
 function fkey(f){return 'F:'+String(f.name).toLowerCase()+'|'+f.size}
-function mergeDup(x){if(!x.bc||x.st==='dup')return;for(var i=0;i<ROWS.length;i++){var y=ROWS[i];if(y===x)return;if(y.bc===x.bc&&y.st!=='dup'){y.qty+=x.qty;x.st='dup';x.pick=false;x.why=['כפול – הכמות נוספה לשורה '+(i+1)];return}}}
+function mergeDup(x){if(!x.bc||x.st==='dup')return;for(var i=0;i<ROWS.length;i++){var y=ROWS[i];if(y===x)return;if(y.bc===x.bc&&y.st!=='dup'&&(y.loc||'')===(x.loc||'')){y.qty+=x.qty;x.st='dup';x.pick=false;x.why=['כפול – הכמות נוספה לשורה '+(i+1)];return}}}
 function base(p){return String(p||'').split(/[\\\/]/).pop().trim().toLowerCase()}
 function opts(sel,guess,opt){sel.innerHTML=(opt?'<option value="-1">–</option>':'')+HEAD.map(function(h,i){return '<option value="'+i+'">'+esc(h||('עמודה '+(i+1)))+'</option>'}).join('');var g=-1;HEAD.forEach(function(h,i){if(g<0&&guess.test(String(h)))g=i});sel.value=String(g>=0?g:(opt?-1:0))}
 $('fx').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var wb=XLSX.read(new Uint8Array(rd.result),{type:'array'});var ws=wb.Sheets[wb.SheetNames[0]];var a=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).filter(function(r){return r.some(function(c){return String(c).trim()})});
   if(!a.length)return msg('הקובץ ריק',1);HEAD=a[0].map(String);DATA=a.slice(1);
-  opts($('cBc'),/ברקוד|barcode|ean|upc/i);opts($('cImg'),/תמונ|קובץ|לינק|קישור|path|file|image|img/i);opts($('cBr'),/חברה|מותג|brand/i,1);opts($('cQ'),/כמות|qty|quantity/i,1);build()}catch(e){msg('לא הצלחתי לקרוא את הקובץ: '+e.message,1)}};rd.readAsArrayBuffer(f)};
-['cBc','cImg','cBr','cQ'].forEach(function(id){$(id).onchange=build});
+  opts($('cBc'),/ברקוד|barcode|ean|upc/i);opts($('cImg'),/תמונ|קובץ|לינק|קישור|path|file|image|img/i);opts($('cBr'),/חברה|מותג|brand/i,1);opts($('cQ'),/כמות|qty|quantity/i,1);opts($('cLoc'),/איתור|^loc|location|מיקום/i,1);locAuto();build()}catch(e){msg('לא הצלחתי לקרוא את הקובץ: '+e.message,1)}};rd.readAsArrayBuffer(f)};
+['cBc','cImg','cBr','cQ'].forEach(function(id){$(id).onchange=build});$('cLoc').onchange=function(){locAuto();build()};
+function locAuto(){if(+$('cLoc').value<0||$('tStk').checked)return;if(S.canStock){$('tStk').checked=true;$('locBox').classList.remove('hide');$('bStock').classList.remove('hide');msg('בקובץ יש עמודת איתור – "גם לקליטת מלאי" הודלק')}else msg('בקובץ יש עמודת איתור, אבל אין לך הרשאת "עדכון מלאי בסריקה" – האיתור לא ישמש',1)}
+function rowLoc(r){var il=+$('cLoc').value;if(il<0)return '';var v=String(r[il]==null?'':r[il]).trim().replace(/\.0+$/,'');return /^\d{1,6}$/.test(v)?v:''}
 $('fd').onchange=function(){FILES={};[].forEach.call(this.files,function(f){if(/\.(jpe?g|png|webp|heic|bmp)$/i.test(f.name))FILES[f.name.toLowerCase()]=f});msg('נטענו '+Object.keys(FILES).length+' תמונות מהתיקייה');build()};
 var DRV=ls('lblb_drv')||{on:false,ref:'',ok:''};$('tDrv').checked=!!DRV.on;$('drvRef').value=DRV.ref||'';$('drvBox').classList.toggle('hide',!DRV.on);$('drvOk').textContent=DRV.ok?'✔ '+DRV.ok:'';
 function drvSave(){DRV.on=$('tDrv').checked;DRV.ref=$('drvRef').value.trim();ls('lblb_drv',DRV)}
@@ -147,12 +150,12 @@ $('locAll').oninput=function(){var v=this.value.trim();ROWS.forEach(function(r){
 $('tAll').onchange=function(){ROWS.forEach(function(r){if(r.st==='warn')r.pick=$('tAll').checked});render()};
 function buildNoBc(){var ii=+$('cImg').value,ibr=+$('cBr').value,iq=+$('cQ').value,brs=[];ROWS=[];
  var add=function(f,file,q,br){var x={bc:'',nobc:true,key:f?fkey(f):'',file:file||(f?f.name:''),fo:f,qty:q||1,brand:br||'',loc:$('locAll').value.trim(),st:'wait',pick:false,f:{}};ROWS.push(x);var c=x.key&&CACHE[x.key];if(c){applyRes(x,c,true);if(c.bc){x.bc=c.bc}else{x.st='nobc';x.why=['ברקוד לא נמצא – הקלד אותו בעמודת הברקוד']}}};
- if(DATA.length)DATA.forEach(function(r){var img=String(r[ii]||'').trim();if(!img)return;var q=iq>=0?Math.round(Number(String(r[iq]).replace(/[^\d.]/g,''))||1):1;add(FILES[base(img)]||null,img,q,ibr>=0?String(r[ibr]||'').trim():'')});
+ if(DATA.length)DATA.forEach(function(r){var img=String(r[ii]||'').trim();if(!img)return;var q=iq>=0?Math.round(Number(String(r[iq]).replace(/[^\d.]/g,''))||1):1;add(FILES[base(img)]||null,img,q,ibr>=0?String(r[ibr]||'').trim():'');var fl=rowLoc(r);if(fl){ROWS[ROWS.length-1].loc=fl;ROWS[ROWS.length-1].locSet=true}});
  else Object.keys(FILES).sort().forEach(function(k){add(FILES[k])});
  ROWS.forEach(mergeDup);$('bScan').disabled=!ROWS.length;$('bXls').disabled=!ROWS.length;render();check()}
 function build(){if(NOBC)return buildNoBc();if(!DATA.length)return;var ib=+$('cBc').value,ii=+$('cImg').value,ibr=+$('cBr').value,iq=+$('cQ').value,by={};ROWS=[];
- DATA.forEach(function(r){var bc=String(r[ib]||'').replace(/\s/g,'').replace(/\.0+$/,'');if(!bc)return;var q=iq>=0?Math.round(Number(String(r[iq]).replace(/[^\d.]/g,''))||1):1;
-  if(by[bc]){by[bc].qty+=q;return}var img=String(r[ii]||'').trim();var x={bc:bc,file:img,qty:q,brand:ibr>=0?String(r[ibr]||'').trim():'',loc:$('locAll').value.trim(),st:'wait',pick:false,f:{}};by[bc]=x;ROWS.push(x)});
+ DATA.forEach(function(r){var bc=String(r[ib]||'').replace(/\s/g,'').replace(/\.0+$/,'');if(!bc)return;var q=iq>=0?Math.round(Number(String(r[iq]).replace(/[^\d.]/g,''))||1):1,fl=rowLoc(r),k=bc+'|'+fl;
+  if(by[k]){by[k].qty+=q;return}var img=String(r[ii]||'').trim();var x={bc:bc,file:img,qty:q,brand:ibr>=0?String(r[ibr]||'').trim():'',loc:fl||$('locAll').value.trim(),locSet:!!fl,st:'wait',pick:false,f:{}};by[k]=x;ROWS.push(x)});
  ROWS.forEach(function(x){var b=base(x.file);x.fo=FILES[b]||FILES[x.bc.toLowerCase()+'.jpg']||FILES[x.bc.toLowerCase()+'.jpeg']||FILES[x.bc.toLowerCase()+'.png']||null;
   if(!x.file&&x.fo)x.file=x.fo.name;var c=CACHE[x.bc];if(c){applyRes(x,c,true)}});
  $('bScan').disabled=!ROWS.length;$('bXls').disabled=!ROWS.length;render();check()}
@@ -165,12 +168,14 @@ function applyRes(x,r,fromCache){x.res=r;if(r.text)x.text=r.text;x.f={brand:r.br
  if(r.exists){x.st=r.exists.pending?'pending':'exists';x.why=[r.exists.pending?'כבר נקלט – ממתין':'קיים בקטלוג']}
  else{x.st=r.sure?'ok':'warn';x.pick=r.sure||$('tAll').checked}}
 // ---------- סריקה בלולאה ----------
-var RUN=false;
+var RUN=false,SAVED_BC={};
 $('bScan').onclick=function(){if($('tDrv').checked&&!$('drvRef').value.trim())return msg('מצב "כבר בדרייב": הדבק את הקישור לתיקייה ולחץ "בדוק"',1);RUN=true;$('bScan').classList.add('hide');$('bStop').classList.remove('hide');loop()};
 $('bStop').onclick=function(){RUN=false;$('bStop').textContent='⏳ עוצר אחרי התמונה הנוכחית…'};
 function todo(){return ROWS.filter(function(x){return (x.st==='wait'||x.st==='fail')&&x.fo&&!x.tried})}
 function loop(){var q=todo(),all=ROWS.filter(function(x){return x.fo}).length;prog(all);if(!RUN||!q.length){RUN=false;$('bScan').classList.remove('hide');$('bStop').classList.add('hide');$('bStop').textContent='⏸ עצור';ROWS.forEach(function(x){x.tried=false});render();if(!q.length)msg('✔ הסריקה הסתיימה');return}
- var x=q[0];x.tried=true;x.st='scan';render();
+ var x=q[0];x.tried=true;
+ if(!x.nobc&&CACHE[x.bc]){applyRes(x,CACHE[x.bc],true);x.why.push('אותו ברקוד כמו שורה אחרת – בלי פענוח נוסף');render();setTimeout(loop,0);return}
+ x.st='scan';render();
  (x.nobc&&!x.bc?toCanvas(x.fo,1600).then(scanCodes).then(function(c){if(c.length===1){x.bc=c[0];x.bcBy='דפדפן'}else if(c.length>1)x.bcMany=c}).catch(function(){}):Promise.resolve())
  .then(function(){return small(x.fo)}).then(function(b64){return run('lbl_bscan',[S.ses,b64,x.brand||$('brAll').value||'',x.bc,x.file,drvSrc()])}).then(function(r){
   if(x.nobc&&!x.bc&&ck(String(r.barcode||''))){x.bc=String(r.barcode);x.bcBy='טקסט'}
@@ -204,8 +209,8 @@ $('ovX').onclick=$('ov').onclick=function(e){if(e.target===$('ov')||e.target===$
 // ---------- שמירה ----------
 $('bSave').onclick=function(){var q=ROWS.filter(function(x){return x.pick&&(x.st==='ok'||x.st==='warn')});if(!q.length)return;var b=$('bSave');b.disabled=true;var done=0,bad=0;
  (function next(){if(!q.length){b.textContent='💾 שמור מסומנים לפריטים חדשים';render();return msg('נשמרו '+done+(bad?' · לא נשמרו '+bad+' (ראה סטטוס)':''),bad>0)}
-  var x=q.shift();b.textContent='⏳ שומר… '+(done+bad+1);var f=x.f;
-  run('lbl_save',[S.ses,{barcode:x.bc,brand:f.brand,style:f.style,model:f.model,color:f.color,width:f.width,raw:f.raw,sys:f.sys||'EU',eu:f.eu===''?'':Number(f.eu),us:f.us,uk:f.uk,note:x.nobc?'קליטה מתיקיית תמונות':'קליטה מאקסל',text:x.text||'',img:x.img||'',file:x.file||''}]).then(function(){x.st='saved';x.pick=false;x.why=[];done++})
+  var x=q.shift();if(x.bc&&SAVED_BC[x.bc]){x.st='saved';x.pick=false;x.why=['הפריט נשמר בשורה של איתור אחר'];done++;render();return next()}b.textContent='⏳ שומר… '+(done+bad+1);var f=x.f;
+  run('lbl_save',[S.ses,{barcode:x.bc,brand:f.brand,style:f.style,model:f.model,color:f.color,width:f.width,raw:f.raw,sys:f.sys||'EU',eu:f.eu===''?'':Number(f.eu),us:f.us,uk:f.uk,note:x.nobc?'קליטה מתיקיית תמונות':'קליטה מאקסל',text:x.text||'',img:x.img||'',file:x.file||''}]).then(function(){x.st='saved';x.pick=false;x.why=[];SAVED_BC[x.bc]=1;done++})
   .catch(function(e){x.why=[e.message];if(/כבר/.test(e.message))x.st='pending';bad++}).then(function(){render();next()})})()};
 $('bStock').onclick=function(){var q=ROWS.filter(function(x){return x.loc&&x.qty>0&&x.bc&&['fail','wait','scan','nobc','dup'].indexOf(x.st)<0});if(!q.length)return;
  var pend=q.filter(function(x){return x.st==='ok'||x.st==='warn'});if(pend.length&&!confirm(pend.length+' שורות עוד לא נשמרו לפריטים חדשים – הקליטה למלאי שלהן תיכשל עד שיישמרו. להמשיך עם השאר?'))return;
