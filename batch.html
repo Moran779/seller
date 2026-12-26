@@ -51,7 +51,7 @@ tr.warn{background:#fff9ec}tr.fail{background:#fff2f0}
 <div id="main" class="hide">
  <div class="card">
   <div class="row">
-   <label class="fld"><span>1. קובץ אקסל / CSV</span><input type="file" id="fx" accept=".xlsx,.xls,.csv"></label>
+   <label class="fld"><span id="fxL">1. קובץ אקסל / CSV</span><input type="file" id="fx" accept=".xlsx,.xls,.csv"></label>
    <label class="fld"><span>2. תיקיית התמונות במחשב</span><input type="file" id="fd" webkitdirectory directory multiple></label>
    <label class="fld"><span>עמודת ברקוד</span><select id="cBc"></select></label>
    <label class="fld"><span>עמודת תמונה (נתיב / שם קובץ)</span><select id="cImg"></select></label>
@@ -60,6 +60,7 @@ tr.warn{background:#fff9ec}tr.fail{background:#fff2f0}
    <label class="fld"><span>חברה לכל הקובץ (לא חובה)</span><select id="brAll"></select></label>
   </div>
   <div class="row" style="margin-top:10px">
+   <label class="tg" title="דלוק = אין צורך בעמודת ברקוד (ואפשר גם בלי אקסל בכלל – כל תמונה בתיקייה היא פריט). הברקוד נקרא מהתמונה: קודם בדפדפן, ואם לא – מהטקסט שגוגל קרא"><input type="checkbox" id="tNoBc"> בלי ברקודים – הברקוד נקרא מהתמונה</label>
    <label class="tg"><input type="checkbox" id="tCat" checked> ברקוד שכבר בקטלוג (פריטים) – בלי פענוח, רק סופרים כמות</label>
    <label class="tg"><input type="checkbox" id="tStk"> גם לקליטת מלאי</label>
    <label class="tg" title="כבוי = השרת מעלה עותק של התמונה לתיקייה פרטית בדרייב (כמו קודם). דלוק = התמונות כבר בתיקייה בדרייב (מסונכרנת לכונן G) – מקשרים לקובץ הקיים, בלי עותק"><input type="checkbox" id="tDrv"> התמונות כבר בדרייב (כונן G) – קישור בלי עותק</label>
@@ -109,6 +110,24 @@ function enter(){$('login').classList.add('hide');$('main').classList.remove('hi
  run('lbl_me',[S.ses]).then(function(m){S.canStock=!!(m&&m.canStock);if(!S.canStock){$('tStk').checked=false;$('tStk').disabled=true;$('tStk').parentNode.title='אין הרשאת "עדכון מלאי בסריקה" או שהמלאי לפי איתורים כבוי'}}).catch(function(){})}
 // ---------- קובץ ותמונות ----------
 var HEAD=[],DATA=[],FILES={},ROWS=[],CACHE=ls('lblb_cache')||{};
+var NOBC=!!ls('lblb_nobc');$('tNoBc').checked=NOBC;
+function modeUI(){$('cBc').disabled=NOBC;$('fxL').textContent=NOBC?'1. קובץ אקסל / CSV (לא חובה – בלי קובץ: כל התמונות בתיקייה)':'1. קובץ אקסל / CSV'}modeUI();
+$('tNoBc').onchange=function(){NOBC=this.checked;ls('lblb_nobc',NOBC);modeUI();build()};
+function ck(s){if(!/^\d{12,13}$/.test(s))return false;var d=('0'+s).slice(-13).split('').map(Number),t=0;for(var i=0;i<12;i++)t+=d[i]*(i%2?3:1);return (10-t%10)%10===d[12]}
+function loadZx(){return window.ZXing?Promise.resolve():new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=ok;s.onerror=function(){no(new Error('zx'))};document.head.appendChild(s)})}
+function toCanvas(file,max){return new Promise(function(ok,no){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=function(){no(new Error('לא הצלחתי לפתוח את התמונה'))};im.src=u})}
+function sub(c,x,y,w,h,rot){var o=document.createElement('canvas'),W=c.width*w|0,H=c.height*h|0;o.width=rot?H:W;o.height=rot?W:H;var g=o.getContext('2d');if(rot){g.translate(H,0);g.rotate(Math.PI/2)}g.drawImage(c,c.width*x|0,c.height*y|0,W,H,0,0,W,H);return o}
+var det=null;
+async function scanCodes(c){var out=[];
+ if('BarcodeDetector' in window){try{det=det||new BarcodeDetector({formats:['ean_13','upc_a']});(await det.detect(c)).forEach(function(r){var v=r.rawValue;if(ck(v)&&out.indexOf(v)<0)out.push(v)})}catch(e){}if(out.length)return out}
+ try{await loadZx();var Z=window.ZXing,h=new Map();h.set(Z.DecodeHintType.TRY_HARDER,true);h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.UPC_A]);
+  var R=Z.MultiFormatOneDReader?new Z.MultiFormatOneDReader(h):new Z.MultiFormatReader();if(R.setHints)R.setHints(h);
+  var crops=[[0,0,1,1],[0,0,.5,1],[.5,0,.5,1],[0,0,1,.5],[0,.5,1,.5],[.25,0,.5,1],[0,.25,1,.5]];
+  for(var i=0;i<crops.length&&!out.length;i++)for(var rot=0;rot<2&&!out.length;rot++){var cc=sub(c,crops[i][0],crops[i][1],crops[i][2],crops[i][3],rot);try{var t=R.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cc))),h).getText();if(ck(t))out.push(t)}catch(e){}}
+ }catch(e){}
+ return out}
+function fkey(f){return 'F:'+String(f.name).toLowerCase()+'|'+f.size}
+function mergeDup(x){if(!x.bc||x.st==='dup')return;for(var i=0;i<ROWS.length;i++){var y=ROWS[i];if(y===x)return;if(y.bc===x.bc&&y.st!=='dup'){y.qty+=x.qty;x.st='dup';x.pick=false;x.why=['כפול – הכמות נוספה לשורה '+(i+1)];return}}}
 function base(p){return String(p||'').split(/[\\\/]/).pop().trim().toLowerCase()}
 function opts(sel,guess,opt){sel.innerHTML=(opt?'<option value="-1">–</option>':'')+HEAD.map(function(h,i){return '<option value="'+i+'">'+esc(h||('עמודה '+(i+1)))+'</option>'}).join('');var g=-1;HEAD.forEach(function(h,i){if(g<0&&guess.test(String(h)))g=i});sel.value=String(g>=0?g:(opt?-1:0))}
 $('fx').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var wb=XLSX.read(new Uint8Array(rd.result),{type:'array'});var ws=wb.Sheets[wb.SheetNames[0]];var a=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).filter(function(r){return r.some(function(c){return String(c).trim()})});
@@ -125,13 +144,18 @@ function drvSrc(){return $('tDrv').checked?{mode:'drive',folder:$('drvRef').valu
 $('tStk').onchange=function(){$('locBox').classList.toggle('hide',!this.checked);$('bStock').classList.toggle('hide',!this.checked);render()};
 $('locAll').oninput=function(){var v=this.value.trim();ROWS.forEach(function(r){if(!r.locSet)r.loc=v});render()};
 $('tAll').onchange=function(){ROWS.forEach(function(r){if(r.st==='warn')r.pick=$('tAll').checked});render()};
-function build(){if(!DATA.length)return;var ib=+$('cBc').value,ii=+$('cImg').value,ibr=+$('cBr').value,iq=+$('cQ').value,by={};ROWS=[];
+function buildNoBc(){var ii=+$('cImg').value,ibr=+$('cBr').value,iq=+$('cQ').value,brs=[];ROWS=[];
+ var add=function(f,file,q,br){var x={bc:'',nobc:true,key:f?fkey(f):'',file:file||(f?f.name:''),fo:f,qty:q||1,brand:br||'',loc:$('locAll').value.trim(),st:'wait',pick:false,f:{}};ROWS.push(x);var c=x.key&&CACHE[x.key];if(c){applyRes(x,c,true);if(c.bc){x.bc=c.bc}else{x.st='nobc';x.why=['ברקוד לא נמצא – הקלד אותו בעמודת הברקוד']}}};
+ if(DATA.length)DATA.forEach(function(r){var img=String(r[ii]||'').trim();if(!img)return;var q=iq>=0?Math.round(Number(String(r[iq]).replace(/[^\d.]/g,''))||1):1;add(FILES[base(img)]||null,img,q,ibr>=0?String(r[ibr]||'').trim():'')});
+ else Object.keys(FILES).sort().forEach(function(k){add(FILES[k])});
+ ROWS.forEach(mergeDup);$('bScan').disabled=!ROWS.length;$('bXls').disabled=!ROWS.length;render();check()}
+function build(){if(NOBC)return buildNoBc();if(!DATA.length)return;var ib=+$('cBc').value,ii=+$('cImg').value,ibr=+$('cBr').value,iq=+$('cQ').value,by={};ROWS=[];
  DATA.forEach(function(r){var bc=String(r[ib]||'').replace(/\s/g,'').replace(/\.0+$/,'');if(!bc)return;var q=iq>=0?Math.round(Number(String(r[iq]).replace(/[^\d.]/g,''))||1):1;
   if(by[bc]){by[bc].qty+=q;return}var img=String(r[ii]||'').trim();var x={bc:bc,file:img,qty:q,brand:ibr>=0?String(r[ibr]||'').trim():'',loc:$('locAll').value.trim(),st:'wait',pick:false,f:{}};by[bc]=x;ROWS.push(x)});
  ROWS.forEach(function(x){var b=base(x.file);x.fo=FILES[b]||FILES[x.bc.toLowerCase()+'.jpg']||FILES[x.bc.toLowerCase()+'.jpeg']||FILES[x.bc.toLowerCase()+'.png']||null;
   if(!x.file&&x.fo)x.file=x.fo.name;var c=CACHE[x.bc];if(c){applyRes(x,c,true)}});
  $('bScan').disabled=!ROWS.length;$('bXls').disabled=!ROWS.length;render();check()}
-function check(){if(!ROWS.length||!S.ses)return;run('lbl_bcheck',[S.ses,ROWS.map(function(r){return r.bc})]).then(function(r){var f=r.found||{};ROWS.forEach(function(x){var e=f[x.bc];if(!e)return;x.ex=e;if(e.state==='pending'){x.st='pending';x.why=['כבר נקלט – ממתין לאישור'];setF(x,e)}else if($('tCat').checked){x.st='exists';x.why=['קיים בקטלוג – רק כמות'];setF(x,e)}});render()}).catch(function(e){msg(e.message,1)})}
+function check(){var bcs=ROWS.filter(function(r){return r.bc&&r.st!=='dup'}).map(function(r){return r.bc});if(!bcs.length||!S.ses)return;run('lbl_bcheck',[S.ses,bcs]).then(function(r){var f=r.found||{};ROWS.forEach(function(x){var e=f[x.bc];if(!e||x.st==='dup')return;x.ex=e;if(e.state==='pending'){x.st='pending';x.why=['כבר נקלט – ממתין לאישור'];setF(x,e)}else if($('tCat').checked){x.st='exists';x.why=['קיים בקטלוג – רק כמות'];setF(x,e)}});render()}).catch(function(e){msg(e.message,1)})}
 $('tCat').onchange=function(){ROWS.forEach(function(x){if(x.st==='exists'&&!this.checked)x.st='wait'},this);check();render()};
 function setF(x,e){x.f={brand:e.brand||'',style:e.style||'',model:e.model||'',raw:e.raw||'',sys:e.sys||'',eu:e.eu===''||e.eu==null?'':e.eu,us:'',uk:'',color:'',width:''}}
 function fmtModel(r){if(r.model)return r.model;var f=r.nameFmt||'{שם}';return f.replace('{שם}',r.name||'').replace('{צבע}',r.color||'').replace('{רוחב}',r.width||'').replace('{מק"ט}',r.style||'').replace(/\s+/g,' ').trim()}
@@ -146,31 +170,40 @@ $('bStop').onclick=function(){RUN=false;$('bStop').textContent='⏳ עוצר א�
 function todo(){return ROWS.filter(function(x){return (x.st==='wait'||x.st==='fail')&&x.fo&&!x.tried})}
 function loop(){var q=todo(),all=ROWS.filter(function(x){return x.fo}).length;prog(all);if(!RUN||!q.length){RUN=false;$('bScan').classList.remove('hide');$('bStop').classList.add('hide');$('bStop').textContent='⏸ עצור';ROWS.forEach(function(x){x.tried=false});render();if(!q.length)msg('✔ הסריקה הסתיימה');return}
  var x=q[0];x.tried=true;x.st='scan';render();
- small(x.fo).then(function(b64){return run('lbl_bscan',[S.ses,b64,x.brand||$('brAll').value||'',x.bc,x.file,drvSrc()])}).then(function(r){applyRes(x,r);var c=Object.assign({},r);delete c.text;CACHE[x.bc]=c;try{ls('lblb_cache',CACHE)}catch(e){};x.text=r.text}).catch(function(e){x.st='fail';x.why=[e.message];if(/הכניסה|פג/.test(e.message)){RUN=false;ls('lbl_ses',null);msg('הכניסה פגה – היכנס שוב והמשך',1);startLogin()}})
+ (x.nobc&&!x.bc?toCanvas(x.fo,1600).then(scanCodes).then(function(c){if(c.length===1){x.bc=c[0];x.bcBy='דפדפן'}else if(c.length>1)x.bcMany=c}).catch(function(){}):Promise.resolve())
+ .then(function(){return small(x.fo)}).then(function(b64){return run('lbl_bscan',[S.ses,b64,x.brand||$('brAll').value||'',x.bc,x.file,drvSrc()])}).then(function(r){
+  if(x.nobc&&!x.bc&&ck(String(r.barcode||''))){x.bc=String(r.barcode);x.bcBy='טקסט'}
+  applyRes(x,r);var c=Object.assign({},r);delete c.text;if(x.nobc){c.bc=x.bc;CACHE[x.key]=c}else CACHE[x.bc]=c;try{ls('lblb_cache',CACHE)}catch(e){};x.text=r.text;
+  if(x.nobc){if(!x.bc){x.st='nobc';x.pick=false;x.why=['ברקוד לא נמצא – הקלד אותו בעמודת הברקוד'+(x.bcMany?' (בתמונה כמה ברקודים: '+x.bcMany.join(', ')+')':'')]}else{if(x.bcBy==='טקסט')x.why.push('הברקוד נקרא מהטקסט – כדאי לבדוק');mergeDup(x)}}}).catch(function(e){x.st='fail';x.why=[e.message];if(/הכניסה|פג/.test(e.message)){RUN=false;ls('lbl_ses',null);msg('הכניסה פגה – היכנס שוב והמשך',1);startLogin()}})
  .then(function(){render();setTimeout(loop,300)})}
 function prog(all){var d=ROWS.filter(function(x){return x.fo&&x.st!=='wait'&&x.st!=='scan'}).length;$('pb').style.width=(all?Math.round(d/all*100):0)+'%';$('pt').textContent=all?d+' / '+all+' תמונות':''}
 function small(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.88).split(',')[1])};im.onerror=function(){no(new Error('לא הצלחתי לפתוח את התמונה '+f.name+' (HEIC? שמור כ-JPG)'))};im.src=u})}
 // ---------- טבלה ----------
-var STT={wait:'ממתין',scan:'⏳ קורא…',ok:'✔ פוענח',warn:'⚠ לא ודאי',fail:'✖ נכשל',exists:'↺ קיים',pending:'↺ ממתין כבר',saved:'💾 נשמר'};
+var STT={wait:'ממתין',scan:'⏳ קורא…',ok:'✔ פוענח',warn:'⚠ לא ודאי',fail:'✖ נכשל',exists:'↺ קיים',pending:'↺ ממתין כבר',saved:'💾 נשמר',nobc:'✖ אין ברקוד',dup:'⧉ כפול'};
 var COLS=[['brand','חברה'],['style','מק"ט','ltr'],['model','שם דגם לקטלוג'],['color','צבע'],['width','רוחב'],['raw','מידה מקורית','ltr'],['sys','שיטה'],['eu','EU','ltr'],['us','US','ltr'],['uk','UK','ltr']];
 function render(){var stk=$('tStk').checked,h='<tr><th>☑</th><th>#</th><th>תווית</th><th>ברקוד</th><th>קובץ</th>'+COLS.map(function(c){return '<th>'+c[1]+'</th>'}).join('')+'<th>כמות</th>'+(stk?'<th>איתור</th>':'')+'<th>סטטוס</th></tr>';
- ROWS.forEach(function(x,i){var can=x.st==='ok'||x.st==='warn';h+='<tr class="'+x.st+'" data-i="'+i+'"><td>'+(can?'<input type="checkbox" data-pick'+(x.pick?' checked':'')+'>':'')+'</td><td>'+(i+1)+'</td><td>'+(x.fo?'<img class="th" data-z src="'+(x.url||(x.url=URL.createObjectURL(x.fo)))+'">':'<span class="hint">אין קובץ</span>')+'</td><td class="ltr">'+esc(x.bc)+'</td><td class="hint" title="'+esc(x.file)+'">'+esc(base(x.file))+(x.img?' <a href="'+esc(x.img)+'" target="_blank" title="בדרייב">☁</a>':'')+'</td>'+
+ ROWS.forEach(function(x,i){var can=x.st==='ok'||x.st==='warn';h+='<tr class="'+x.st+'" data-i="'+i+'"><td>'+(can?'<input type="checkbox" data-pick'+(x.pick?' checked':'')+'>':'')+'</td><td>'+(i+1)+'</td><td>'+(x.fo?'<img class="th" data-z src="'+(x.url||(x.url=URL.createObjectURL(x.fo)))+'">':'<span class="hint">אין קובץ</span>')+'</td><td class="ltr">'+(x.nobc&&(x.st==='nobc'||x.st==='ok'||x.st==='warn')?'<input data-bc value="'+esc(x.bc)+'" style="width:130px" placeholder="ברקוד">':esc(x.bc))+'</td><td class="hint" title="'+esc(x.file)+'">'+esc(base(x.file))+(x.img?' <a href="'+esc(x.img)+'" target="_blank" title="בדרייב">☁</a>':'')+'</td>'+
   COLS.map(function(c){return '<td'+(c[2]?' class="ltr"':'')+'><input data-k="'+c[0]+'" value="'+esc(x.f[c[0]]==null?'':x.f[c[0]])+'"'+(can?'':' readonly')+'></td>'}).join('')+'<td><input data-q type="number" min="1" value="'+x.qty+'" style="width:64px"></td>'+(stk?'<td><input data-loc type="number" value="'+esc(x.loc||'')+'" style="width:80px"></td>':'')+
   '<td class="st">'+STT[x.st]+(x.why&&x.why.length?'<small>'+esc(x.why.join(' · '))+'</small>':'')+'</td></tr>'});
  $('tb').innerHTML=h;var n=function(s){return ROWS.filter(function(x){return x.st===s}).length};
- $('sum').innerHTML='שורות: <b>'+ROWS.length+'</b> · ✔ '+n('ok')+' · ⚠ '+n('warn')+' · ✖ '+n('fail')+' · ↺ '+(n('exists')+n('pending'))+' · 💾 '+n('saved')+' · בלי תמונה: '+ROWS.filter(function(x){return !x.fo&&x.st==='wait'}).length+' · יחידות: '+ROWS.reduce(function(a,x){return a+x.qty},0);
- $('bSave').disabled=!ROWS.some(function(x){return x.pick&&(x.st==='ok'||x.st==='warn')});$('bStock').disabled=!ROWS.some(function(x){return x.loc&&x.qty>0&&x.st!=='fail'&&x.st!=='wait'&&x.st!=='scan'});prog(ROWS.filter(function(x){return x.fo}).length)}
+ $('sum').innerHTML='שורות: <b>'+ROWS.length+'</b> · ✔ '+n('ok')+' · ⚠ '+n('warn')+' · ✖ '+(n('fail')+n('nobc'))+' · ⧉ '+n('dup')+' · ↺ '+(n('exists')+n('pending'))+' · 💾 '+n('saved')+' · בלי תמונה: '+ROWS.filter(function(x){return !x.fo&&x.st==='wait'}).length+' · יחידות: '+ROWS.reduce(function(a,x){return a+(x.st==='dup'?0:x.qty)},0);
+ $('bSave').disabled=!ROWS.some(function(x){return x.pick&&(x.st==='ok'||x.st==='warn')});$('bStock').disabled=!ROWS.some(function(x){return x.loc&&x.qty>0&&x.bc&&['fail','wait','scan','nobc','dup'].indexOf(x.st)<0});prog(ROWS.filter(function(x){return x.fo}).length)}
 $('tb').addEventListener('input',function(e){var tr=e.target.closest('tr[data-i]');if(!tr)return;var x=ROWS[+tr.dataset.i],t=e.target;if(t.dataset.k)x.f[t.dataset.k]=t.value;else if(t.hasAttribute('data-q'))x.qty=Math.max(1,Math.round(+t.value||1));else if(t.hasAttribute('data-loc')){x.loc=t.value.trim();x.locSet=true}});
-$('tb').addEventListener('change',function(e){var tr=e.target.closest('tr[data-i]');if(!tr)return;if(e.target.hasAttribute('data-pick')){ROWS[+tr.dataset.i].pick=e.target.checked;render()}else if(e.target.hasAttribute('data-q')||e.target.hasAttribute('data-loc'))render()});
+$('tb').addEventListener('change',function(e){var tr=e.target.closest('tr[data-i]');if(!tr)return;if(e.target.hasAttribute('data-bc')){var bx=ROWS[+tr.dataset.i],bv=e.target.value.replace(/\s/g,'');setTimeout(function(){bcEdit(bx,bv)},0);return}if(e.target.hasAttribute('data-pick')){ROWS[+tr.dataset.i].pick=e.target.checked;render()}else if(e.target.hasAttribute('data-q')||e.target.hasAttribute('data-loc'))render()});
 $('tb').addEventListener('click',function(e){if(!e.target.hasAttribute('data-z'))return;var x=ROWS[+e.target.closest('tr').dataset.i];$('ovImg').src=x.url;$('ovT').textContent=x.bc+' · '+base(x.file);$('ovTx').textContent=x.text||(x.res&&x.res.text)||'(הטקסט שנקרא יוצג אחרי סריקה בחלון הזה)';$('ov').classList.remove('hide')});
+function bcEdit(x,v){if(v&&!ck(v)){msg('הברקוד '+v+' לא תקין (ספרת ביקורת / 12–13 ספרות)',1);render();return}
+ x.bc=v;x.why=(x.why||[]).filter(function(w){return !/ברקוד לא נמצא|נקרא מהטקסט|הוקלד ידנית/.test(w)});
+ if(!v){x.st='nobc';x.pick=false;x.why=['ברקוד לא נמצא – הקלד אותו בעמודת הברקוד'];render();return}
+ if(x.st==='nobc'){x.st='warn';x.pick=false}x.why.push('ברקוד הוקלד ידנית');if(x.key&&CACHE[x.key]){CACHE[x.key].bc=v;try{ls('lblb_cache',CACHE)}catch(e){}}
+ mergeDup(x);render();if(x.st!=='dup')run('lbl_bcheck',[S.ses,[v]]).then(function(r){var e=(r.found||{})[v];if(!e)return;x.ex=e;if(e.state==='pending'){x.st='pending';x.why=['כבר נקלט – ממתין לאישור']}else if($('tCat').checked){x.st='exists';x.why=['קיים בקטלוג – רק כמות']}render()}).catch(function(){})}
 $('ovX').onclick=$('ov').onclick=function(e){if(e.target===$('ov')||e.target===$('ovX'))$('ov').classList.add('hide')};
 // ---------- שמירה ----------
 $('bSave').onclick=function(){var q=ROWS.filter(function(x){return x.pick&&(x.st==='ok'||x.st==='warn')});if(!q.length)return;var b=$('bSave');b.disabled=true;var done=0,bad=0;
  (function next(){if(!q.length){b.textContent='💾 שמור מסומנים לפריטים חדשים';render();return msg('נשמרו '+done+(bad?' · לא נשמרו '+bad+' (ראה סטטוס)':''),bad>0)}
   var x=q.shift();b.textContent='⏳ שומר… '+(done+bad+1);var f=x.f;
-  run('lbl_save',[S.ses,{barcode:x.bc,brand:f.brand,style:f.style,model:f.model,color:f.color,width:f.width,raw:f.raw,sys:f.sys||'EU',eu:f.eu===''?'':Number(f.eu),us:f.us,uk:f.uk,note:'קליטה מאקסל',img:x.img||'',file:x.file||''}]).then(function(){x.st='saved';x.pick=false;x.why=[];done++})
+  run('lbl_save',[S.ses,{barcode:x.bc,brand:f.brand,style:f.style,model:f.model,color:f.color,width:f.width,raw:f.raw,sys:f.sys||'EU',eu:f.eu===''?'':Number(f.eu),us:f.us,uk:f.uk,note:x.nobc?'קליטה מתיקיית תמונות':'קליטה מאקסל',img:x.img||'',file:x.file||''}]).then(function(){x.st='saved';x.pick=false;x.why=[];done++})
   .catch(function(e){x.why=[e.message];if(/כבר/.test(e.message))x.st='pending';bad++}).then(function(){render();next()})})()};
-$('bStock').onclick=function(){var q=ROWS.filter(function(x){return x.loc&&x.qty>0&&x.st!=='fail'&&x.st!=='wait'&&x.st!=='scan'});if(!q.length)return;
+$('bStock').onclick=function(){var q=ROWS.filter(function(x){return x.loc&&x.qty>0&&x.bc&&['fail','wait','scan','nobc','dup'].indexOf(x.st)<0});if(!q.length)return;
  var pend=q.filter(function(x){return x.st==='ok'||x.st==='warn'});if(pend.length&&!confirm(pend.length+' שורות עוד לא נשמרו לפריטים חדשים – הקליטה למלאי שלהן תיכשל עד שיישמרו. להמשיך עם השאר?'))return;
  q=q.filter(function(x){return !(x.st==='ok'||x.st==='warn')});if(!q.length)return;
  run('lbl_bstock',[S.ses,q.map(function(x){return{bc:x.bc,loc:x.loc,qty:x.qty}})]).then(function(r){msg('✔ '+r.rows+' שורות נוספו ללשונית "קליטת מלאי". לקליטה בפועל: בגיליון, תפריט קטלוג ← "קליטת מלאי – הוספה"'+(r.bad&&r.bad.length?' · נדחו: '+r.bad.length:''));q.forEach(function(x){x.stockSent=true;x.why=(x.why||[]).concat(['📦 נשלח לקליטת מלאי'])});render()}).catch(function(e){msg(e.message,1)})};
