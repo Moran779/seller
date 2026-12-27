@@ -62,6 +62,14 @@ tr.warn{background:#fff9ec}tr.fail{background:#fff2f0}
 .ed .w{border:1px solid #c9d3df;background:#fff;border-radius:7px;padding:3px 7px;font:13px Consolas,monospace;cursor:pointer;font-weight:normal;color:#1c2430}
 .ed .w:hover{background:#efe8fb;border-color:#6a3fb0}.ed .w.ok{background:#e6f4ea;border-color:#1d7a3a}
 button.edb{padding:2px 7px;font-size:12px;margin-inline-start:4px}
+.mdc{position:relative;display:inline-block;cursor:pointer}.mdc img{width:44px;height:44px;object-fit:cover;border-radius:7px;border:1px solid #d3dbe5;background:#fff}
+.mdc .n{position:absolute;bottom:-4px;left:-4px;background:#24486e;color:#fff;font-size:10px;border-radius:8px;padding:0 5px}
+.mdc .v{position:absolute;top:-5px;left:-5px;background:#c4302b;color:#fff;font-size:10px;border-radius:8px;padding:0 5px}
+.mdv{display:inline-block;width:44px;height:44px;line-height:44px;text-align:center;background:#c4302b;color:#fff;border-radius:7px;font-weight:bold;cursor:pointer}
+.gal .main{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#111;border-radius:10px;overflow:hidden}
+.gal .main img{max-width:100%;max-height:100%;object-fit:contain}.gal .main iframe{width:100%;height:100%;border:0}
+.gal .ths{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.gal .ths img,.gal .ths .vt{width:72px;height:72px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer;background:#fff}
+.gal .ths .on{border-color:#24486e}.gal .ths .vt{display:flex;align-items:center;justify-content:center;background:#c4302b;color:#fff;font-weight:bold}
 button.lrn{display:block;margin-top:4px;padding:3px 8px;font-size:12px;background:#efe8fb;color:#6a3fb0}
 </style>
 </head>
@@ -129,6 +137,9 @@ button.lrn{display:block;margin-top:4px;padding:3px 8px;font-size:12px;backgroun
  <div class="hd" style="margin-bottom:8px"><b>לעדכן גם את שאר המידות של הדגם?</b></div><div id="prB"></div>
  <div class="row" style="margin-top:12px"><button class="pr" id="prOk">✔ עדכן את המסומנים</button><button id="prNo">רק השורה הזו</button></div></div></div>
 <div id="ub" class="hide" style="position:fixed;bottom:16px;right:16px;z-index:31;background:#1c2430;color:#fff;padding:10px 14px;border-radius:10px;display:flex;gap:10px;align-items:center"><span id="ubT"></span><button id="ubU">↶ בטל עדכון</button><button id="ubX">✕</button></div>
+<div class="ed hide gal" id="gal" style="z-index:27"><div class="bx" style="display:flex;flex-direction:column;width:min(1100px,100%)">
+ <div class="hd" style="margin-bottom:8px"><b id="galT"></b><span class="sp" style="flex:1"></span><a id="galYt" target="_blank" rel="noopener" class="hide">↗ ביוטיוב</a><button id="galX">✕ סגור</button></div>
+ <div class="main" id="galM"></div><div class="ths" id="galS"></div></div></div>
 <div class="ov hide" id="ov"><div class="bx"><img id="ovImg"><div style="flex:1;display:flex;flex-direction:column;gap:8px"><b id="ovT"></b><pre id="ovTx"></pre><button id="ovX">✕ סגור</button></div></div></div>
 <div class="msg" id="msg"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -229,8 +240,8 @@ function small(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f
 // ---------- טבלה ----------
 var STT={wait:'ממתין',scan:'⏳ קורא…',ok:'✔ פוענח',warn:'⚠ לא ודאי',fail:'✖ נכשל',exists:'↺ קיים',pending:'↺ ממתין כבר',saved:'💾 נשמר',nobc:'✖ אין ברקוד',dup:'⧉ כפול'};
 var COLS=[['brand','חברה'],['style','מק"ט','ltr'],['model','שם דגם לקטלוג'],['color','צבע'],['width','רוחב'],['raw','מידה מקורית','ltr'],['sys','שיטה'],['eu','EU','ltr'],['us','US','ltr'],['uk','UK','ltr'],['price','מחיר','ltr']];
-function render(){var stk=$('tStk').checked,h='<tr><th>☑</th><th>#</th><th>תווית</th><th>ברקוד</th><th>קובץ</th>'+COLS.map(function(c){return '<th>'+c[1]+'</th>'}).join('')+'<th>כמות</th>'+(stk?'<th>איתור</th>':'')+'<th>סטטוס</th></tr>';
- ROWS.forEach(function(x,i){var can=x.st==='ok'||x.st==='warn';h+='<tr class="'+x.st+'" data-i="'+i+'"><td>'+(can?'<input type="checkbox" data-pick'+(x.pick?' checked':'')+'>':'')+'</td><td>'+(i+1)+'<button class="edb" data-edit title="עריכת השורה – תמונה, שדות וטקסט התווית">✏</button></td><td>'+(x.fo?'<img class="th" data-z src="'+(x.url||(x.url=URL.createObjectURL(x.fo)))+'">':'<span class="hint">אין קובץ</span>')+'</td><td class="ltr">'+(x.nobc&&(x.st==='nobc'||x.st==='ok'||x.st==='warn')?'<input data-bc value="'+esc(x.bc)+'" style="width:130px" placeholder="ברקוד">':esc(x.bc))+'</td><td class="hint" title="'+esc(x.file)+'">'+esc(base(x.file))+(x.img?' <a href="'+esc(x.img)+'" target="_blank" title="בדרייב">☁</a>':'')+'</td>'+
+function render(){var stk=$('tStk').checked,h='<tr><th>☑</th><th>#</th><th>תווית</th><th>תמונת דגם</th><th>ברקוד</th><th>קובץ</th>'+COLS.map(function(c){return '<th>'+c[1]+'</th>'}).join('')+'<th>כמות</th>'+(stk?'<th>איתור</th>':'')+'<th>סטטוס</th></tr>';
+ ROWS.forEach(function(x,i){var can=x.st==='ok'||x.st==='warn';h+='<tr class="'+x.st+'" data-i="'+i+'"><td>'+(can?'<input type="checkbox" data-pick'+(x.pick?' checked':'')+'>':'')+'</td><td>'+(i+1)+'<button class="edb" data-edit title="עריכת השורה – תמונה, שדות וטקסט התווית">✏</button></td><td>'+(x.fo?'<img class="th" data-z src="'+(x.url||(x.url=URL.createObjectURL(x.fo)))+'">':'<span class="hint">אין קובץ</span>')+'</td><td>'+mdCell(x)+'</td><td class="ltr">'+(x.nobc&&(x.st==='nobc'||x.st==='ok'||x.st==='warn')?'<input data-bc value="'+esc(x.bc)+'" style="width:130px" placeholder="ברקוד">':esc(x.bc))+'</td><td class="hint" title="'+esc(x.file)+'">'+esc(base(x.file))+(x.img?' <a href="'+esc(x.img)+'" target="_blank" title="בדרייב">☁</a>':'')+'</td>'+
   COLS.map(function(c){return '<td'+(c[2]?' class="ltr"':'')+'><input data-k="'+c[0]+'" value="'+esc(x.f[c[0]]==null?'':x.f[c[0]])+'"'+(can?'':' readonly')+'></td>'}).join('')+'<td><input data-q type="number" min="1" value="'+x.qty+'" style="width:64px"></td>'+(stk?'<td><input data-loc type="number" value="'+esc(x.loc||'')+'" style="width:80px"></td>':'')+
   '<td class="st">'+STT[x.st]+(x.why&&x.why.length?'<small>'+esc(x.why.join(' · '))+'</small>':'')+(S.canTpl&&x.text&&x.st!=='scan'?'<button class="lrn" data-learn title="פותח את מסך התבניות עם הטקסט של התווית והשדות כפי שהם עכשיו בשורה – תבנית חדשה לבדיקה ולשמירה">🎓 למד תבנית</button>':'')+'</td></tr>'});
  $('tb').innerHTML=h;var n=function(s){return ROWS.filter(function(x){return x.st===s}).length};
@@ -238,7 +249,7 @@ function render(){var stk=$('tStk').checked,h='<tr><th>☑</th><th>#</th><th>ת�
  $('bSave').disabled=!ROWS.some(function(x){return x.pick&&(x.st==='ok'||x.st==='warn')});$('bStock').disabled=!ROWS.some(function(x){return x.loc&&x.qty>0&&x.bc&&['fail','wait','scan','nobc','dup'].indexOf(x.st)<0});prog(ROWS.filter(function(x){return x.fo}).length)}
 $('tb').addEventListener('input',function(e){var tr=e.target.closest('tr[data-i]');if(!tr)return;var x=ROWS[+tr.dataset.i],t=e.target;if(t.dataset.k)x.f[t.dataset.k]=t.value;else if(t.hasAttribute('data-q'))x.qty=Math.max(1,Math.round(+t.value||1));else if(t.hasAttribute('data-loc')){x.loc=t.value.trim();x.locSet=true}});
 $('tb').addEventListener('change',function(e){var tr=e.target.closest('tr[data-i]');if(!tr)return;if(e.target.hasAttribute('data-bc')){var bx=ROWS[+tr.dataset.i],bv=e.target.value.replace(/\s/g,'');setTimeout(function(){bcEdit(bx,bv)},0);return}if(e.target.hasAttribute('data-pick')){ROWS[+tr.dataset.i].pick=e.target.checked;render()}else if(e.target.hasAttribute('data-q')||e.target.hasAttribute('data-loc'))render()});
-$('tb').addEventListener('click',function(e){if(e.target.hasAttribute('data-learn')){var lx=ROWS[+e.target.closest('tr').dataset.i];
+$('tb').addEventListener('click',function(e){var gk=e.target.closest('[data-gal]');if(gk){galOpen(gk.dataset.gal);return}if(e.target.hasAttribute('data-learn')){var lx=ROWS[+e.target.closest('tr').dataset.i];
  if(!lx.f.brand)return msg('מלא קודם בשורה את החברה (וכמה שיותר שדות נכונים: מק"ט, שם, מידה) – מהם נלמדת התבנית',1);
  ls('lblt_learn',{text:lx.text,f:lx.f,file:base(lx.file),bc:lx.bc,at:Date.now()});window.open('./tpl.html?learn=1','_blank');return}
  if(e.target.hasAttribute('data-edit')||e.target.hasAttribute('data-z')){edOpen(+e.target.closest('tr').dataset.i);return}
@@ -327,6 +338,25 @@ function propShow(P){var ks=Object.keys(P.ch),h='<div class="hint" style="margin
 function undoBar(id,t){var b=$('ub');$('ubT').textContent='✔ '+t;b.dataset.id=id;b.classList.remove('hide')}
 $('ubX').onclick=function(){$('ub').classList.add('hide')};
 $('ubU').onclick=function(){var id=$('ub').dataset.id;if(!id)return;$('ubU').disabled=true;run('lbl_model_undo',[S.ses,id]).then(function(r){$('ub').classList.add('hide');msg('↶ בוטל: הוחזרו '+r.back+' ערכים'+(r.skip?' · '+r.skip+' שונו מאז ולא הוחזרו':''));check()}).catch(function(e){msg(e.message,1)}).then(function(){$('ubU').disabled=false})};
+// ---------- תמונות / סרטון של הדגם מהמערכת ----------
+var MEDIA={},MQ={},mqT=null;
+function mKey(x){return x&&x.f&&x.f.brand&&x.f.style?String(x.f.brand).trim().toUpperCase()+'|'+String(x.f.style).trim().toUpperCase():''}
+function mdCell(x){var k=mKey(x),m=k&&MEDIA[k];if(k&&!(k in MEDIA))mWant(k,x);if(!m)return '';
+ if(m.imgs.length)return '<span class="mdc" data-gal="'+esc(k)+'" title="תמונות הדגם'+(m.vid?' + סרטון':'')+'"><img src="'+esc(m.imgs[0])+'" loading="lazy" alt="">'+(m.imgs.length>1?'<span class="n">'+m.imgs.length+'</span>':'')+(m.vid?'<span class="v">▶</span>':'')+'</span>';
+ return m.vid?'<span class="mdv" data-gal="'+esc(k)+'" title="סרטון הדגם">▶</span>':''}
+function mWant(k,x){if(MQ[k]||!S.ses)return;MQ[k]={brand:x.f.brand,style:x.f.style};clearTimeout(mqT);mqT=setTimeout(mFetch,500)}
+function mFetch(){var ks=Object.keys(MQ).filter(function(k){return !(k in MEDIA)&&!MQ[k].busy});if(!ks.length)return;ks.forEach(function(k){MQ[k].busy=1});
+ run('lbl_bmedia',[S.ses,ks.map(function(k){return {brand:MQ[k].brand,style:MQ[k].style}})]).then(function(r){var m=r.media||{};ks.forEach(function(k){MEDIA[k]=m[k]&&(m[k].imgs.length||m[k].vid)?m[k]:null});render()})
+ .catch(function(){ks.forEach(function(k){delete MQ[k]})})}
+function galOpen(k){var m=MEDIA[k];if(!m)return;var items=m.imgs.map(function(u){return {t:'i',u:u}});if(m.vid)items.push({t:'v',u:m.vid});
+ $('galT').textContent=k.replace('|',' · ')+' – '+m.imgs.length+' תמונות'+(m.vid?' + סרטון':'');$('galYt').classList.toggle('hide',!m.vid);if(m.vid)$('galYt').href='https://www.youtube.com/watch?v='+encodeURIComponent(m.vid);
+ var show=function(i){var it=items[i];$('galM').innerHTML=it.t==='v'?'<iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(it.u)+'?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>':'<img src="'+esc(it.u)+'" alt="">';
+  [].forEach.call($('galS').children,function(c,j){c.classList.toggle('on',j===i)})};
+ $('galS').innerHTML=items.map(function(it,i){return it.t==='v'?'<span class="vt" data-gi="'+i+'">▶ סרטון</span>':'<img data-gi="'+i+'" src="'+esc(it.u)+'" loading="lazy" alt="">'}).join('');
+ $('galS').onclick=function(e){var t=e.target.closest('[data-gi]');if(t)show(+t.dataset.gi)};show(0);$('gal').classList.remove('hide')}
+$('galX').onclick=function(){$('gal').classList.add('hide');$('galM').innerHTML=''};
+$('gal').addEventListener('click',function(e){if(e.target===$('gal'))$('galX').click()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('gal').classList.contains('hide'))$('galX').click()});
 function bcEdit(x,v){if(v&&!ck(v)){msg('הברקוד '+v+' לא תקין (ספרת ביקורת / 12–13 ספרות)',1);render();return}
  x.bc=v;x.why=(x.why||[]).filter(function(w){return !/ברקוד לא נמצא|נקרא מהטקסט|הוקלד ידנית/.test(w)});
  if(!v){x.st='nobc';x.pick=false;x.why=['ברקוד לא נמצא – הקלד אותו בעמודת הברקוד'];render();return}
