@@ -40,6 +40,28 @@ tr.warn{background:#fff9ec}tr.fail{background:#fff2f0}
 .ov pre{flex:1;white-space:pre-wrap;font-size:12px;background:#f6f8fb;padding:8px;border-radius:8px;direction:ltr;text-align:left;margin:0}
 #login .users{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}#login .users button.on{background:#24486e;color:#fff}
 .hint{font-size:13px;color:#5b6675}
+
+/* חלון עריכת שורה */
+.ed{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:25;display:flex;align-items:center;justify-content:center;padding:14px}
+.ed .bx{background:#fff;border-radius:12px;width:min(1500px,100%);height:min(94vh,1000px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:12px;padding:12px}
+.ed .hd{grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ed .hd b{font-size:17px}.ed .hd .sp{flex:1}
+.ed .pic{display:flex;flex-direction:column;gap:6px;min-height:0}
+.ed .vw{flex:1;min-height:0;background:#222;border-radius:10px;overflow:hidden;position:relative;cursor:grab;touch-action:none}
+.ed .vw img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:center center;user-select:none;-webkit-user-drag:none}
+.ed .tb{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ed .rt{display:flex;flex-direction:column;gap:10px;min-height:0}
+.ed .ff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ed .ff label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#5b6675}
+.ed .ff input{width:100%;font-size:15px}
+.ed .ff input.act{outline:3px solid #6a3fb0;outline-offset:0}
+.ed .ff input.drop{background:#efe8fb}
+.ed .wd{flex:1;min-height:0;overflow:auto;background:#f6f8fb;border-radius:10px;padding:8px;direction:ltr;text-align:left}
+.ed .ln{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:3px 0;border-bottom:1px dashed #e1e6ee}
+.ed .ln .lc{font-size:11px;padding:2px 6px;background:#e6ecf3;color:#5b6675;border-radius:6px}
+.ed .w{border:1px solid #c9d3df;background:#fff;border-radius:7px;padding:3px 7px;font:13px Consolas,monospace;cursor:pointer;font-weight:normal;color:#1c2430}
+.ed .w:hover{background:#efe8fb;border-color:#6a3fb0}.ed .w.ok{background:#e6f4ea;border-color:#1d7a3a}
+button.edb{padding:2px 7px;font-size:12px;margin-inline-start:4px}
 button.lrn{display:block;margin-top:4px;padding:3px 8px;font-size:12px;background:#efe8fb;color:#6a3fb0}
 </style>
 </head>
@@ -87,6 +109,22 @@ button.lrn{display:block;margin-top:4px;padding:3px 8px;font-size:12px;backgroun
  <div class="card" style="padding:0;overflow:auto;max-height:72vh"><table id="tb"></table></div>
 </div>
 </div>
+<div class="ed hide" id="ed"><div class="bx">
+ <div class="hd"><b id="edT"></b><span class="hint" id="edS"></span><span class="sp"></span>
+  <button id="edPrev" title="השורה הקודמת (שומר את העריכה)">▶ הקודם</button><button id="edNext" title="השורה הבאה (שומר את העריכה)">הבא ◀</button>
+  <button class="pr" id="edSave">💾 שמור עריכה</button><button id="edX">✕ סגור בלי לשמור</button></div>
+ <div class="pic">
+  <div class="tb"><button id="zIn" title="זום פנימה">➕</button><button id="zOut" title="זום החוצה">➖</button><button id="zFit">⤢ התאם</button><button id="rL" title="סיבוב שמאלה">⟲</button><button id="rR" title="סיבוב ימינה">⟳</button><span class="hint" id="zInfo"></span><span class="hint">· גלגלת = זום · גרירה = הזזה</span></div>
+  <div class="vw" id="vw"><img id="vImg" alt=""></div>
+ </div>
+ <div class="rt">
+  <div><b>השדות</b> <span class="hint">– לחץ על שדה ואז על מילה בטקסט כדי לשתול אותה בו (או גרור מילה לשדה)</span></div>
+  <div class="ff" id="edF"></div>
+  <div class="tb"><b>הטקסט שנקרא מהתווית</b><span class="hint" id="wHint"></span><span class="sp" style="flex:1"></span>
+   <label class="hint"><input type="checkbox" id="wRep" checked> שתילה מחליפה את התוכן (כבוי = מוסיפה)</label><button id="edScan" class="hide">🔍 פענח את התמונה עכשיו</button></div>
+  <div class="wd" id="edW"></div>
+ </div>
+</div></div>
 <div class="ov hide" id="ov"><div class="bx"><img id="ovImg"><div style="flex:1;display:flex;flex-direction:column;gap:8px"><b id="ovT"></b><pre id="ovTx"></pre><button id="ovX">✕ סגור</button></div></div></div>
 <div class="msg" id="msg"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -171,10 +209,10 @@ function applyRes(x,r,fromCache){x.res=r;if(r.text)x.text=r.text;x.f={brand:r.br
 var RUN=false,SAVED_BC={};
 $('bScan').onclick=function(){if($('tDrv').checked&&!$('drvRef').value.trim())return msg('מצב "כבר בדרייב": הדבק את הקישור לתיקייה ולחץ "בדוק"',1);RUN=true;$('bScan').classList.add('hide');$('bStop').classList.remove('hide');loop()};
 $('bStop').onclick=function(){RUN=false;$('bStop').textContent='⏳ עוצר אחרי התמונה הנוכחית…'};
-function todo(){return ROWS.filter(function(x){return (x.st==='wait'||x.st==='fail')&&x.fo&&!x.tried})}
-function loop(){var q=todo(),all=ROWS.filter(function(x){return x.fo}).length;prog(all);if(!RUN||!q.length){RUN=false;$('bScan').classList.remove('hide');$('bStop').classList.add('hide');$('bStop').textContent='⏸ עצור';ROWS.forEach(function(x){x.tried=false});render();if(!q.length)msg('✔ הסריקה הסתיימה');return}
+function todo(){var fo=ROWS.filter(function(x){return x.force});if(fo.length)return fo.filter(function(x){return x.fo&&!x.tried});return ROWS.filter(function(x){return (x.st==='wait'||x.st==='fail')&&x.fo&&!x.tried})}
+function loop(){var q=todo(),all=ROWS.filter(function(x){return x.fo}).length;prog(all);if(!RUN||!q.length){RUN=false;$('bScan').classList.remove('hide');$('bStop').classList.add('hide');$('bStop').textContent='⏸ עצור';var forced=ROWS.some(function(x){return x.force});ROWS.forEach(function(x){x.tried=false;x.force=false});render();if(!q.length)msg(forced?'✔ התמונה פוענחה':'✔ הסריקה הסתיימה');if(forced&&ED.i>=0&&!$('ed').classList.contains('hide')){$('edScan').textContent='🔍 פענח את התמונה עכשיו';edOpen(ED.i)}return}
  var x=q[0];x.tried=true;
- if(!x.nobc&&CACHE[x.bc]){applyRes(x,CACHE[x.bc],true);x.why.push('אותו ברקוד כמו שורה אחרת – בלי פענוח נוסף');render();setTimeout(loop,0);return}
+ if(!x.force&&!x.nobc&&CACHE[x.bc]){applyRes(x,CACHE[x.bc],true);x.why.push('אותו ברקוד כמו שורה אחרת – בלי פענוח נוסף');render();setTimeout(loop,0);return}
  x.st='scan';render();
  (x.nobc&&!x.bc?toCanvas(x.fo,1600).then(scanCodes).then(function(c){if(c.length===1){x.bc=c[0];x.bcBy='דפדפן'}else if(c.length>1)x.bcMany=c}).catch(function(){}):Promise.resolve())
  .then(function(){return small(x.fo)}).then(function(b64){return run('lbl_bscan',[S.ses,b64,x.brand||$('brAll').value||'',x.bc,x.file,drvSrc()])}).then(function(r){
@@ -188,7 +226,7 @@ function small(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f
 var STT={wait:'ממתין',scan:'⏳ קורא…',ok:'✔ פוענח',warn:'⚠ לא ודאי',fail:'✖ נכשל',exists:'↺ קיים',pending:'↺ ממתין כבר',saved:'💾 נשמר',nobc:'✖ אין ברקוד',dup:'⧉ כפול'};
 var COLS=[['brand','חברה'],['style','מק"ט','ltr'],['model','שם דגם לקטלוג'],['color','צבע'],['width','רוחב'],['raw','מידה מקורית','ltr'],['sys','שיטה'],['eu','EU','ltr'],['us','US','ltr'],['uk','UK','ltr']];
 function render(){var stk=$('tStk').checked,h='<tr><th>☑</th><th>#</th><th>תווית</th><th>ברקוד</th><th>קובץ</th>'+COLS.map(function(c){return '<th>'+c[1]+'</th>'}).join('')+'<th>כמות</th>'+(stk?'<th>איתור</th>':'')+'<th>סטטוס</th></tr>';
- ROWS.forEach(function(x,i){var can=x.st==='ok'||x.st==='warn';h+='<tr class="'+x.st+'" data-i="'+i+'"><td>'+(can?'<input type="checkbox" data-pick'+(x.pick?' checked':'')+'>':'')+'</td><td>'+(i+1)+'</td><td>'+(x.fo?'<img class="th" data-z src="'+(x.url||(x.url=URL.createObjectURL(x.fo)))+'">':'<span class="hint">אין קובץ</span>')+'</td><td class="ltr">'+(x.nobc&&(x.st==='nobc'||x.st==='ok'||x.st==='warn')?'<input data-bc value="'+esc(x.bc)+'" style="width:130px" placeholder="ברקוד">':esc(x.bc))+'</td><td class="hint" title="'+esc(x.file)+'">'+esc(base(x.file))+(x.img?' <a href="'+esc(x.img)+'" target="_blank" title="בדרייב">☁</a>':'')+'</td>'+
+ ROWS.forEach(function(x,i){var can=x.st==='ok'||x.st==='warn';h+='<tr class="'+x.st+'" data-i="'+i+'"><td>'+(can?'<input type="checkbox" data-pick'+(x.pick?' checked':'')+'>':'')+'</td><td>'+(i+1)+'<button class="edb" data-edit title="עריכת השורה – תמונה, שדות וטקסט התווית">✏</button></td><td>'+(x.fo?'<img class="th" data-z src="'+(x.url||(x.url=URL.createObjectURL(x.fo)))+'">':'<span class="hint">אין קובץ</span>')+'</td><td class="ltr">'+(x.nobc&&(x.st==='nobc'||x.st==='ok'||x.st==='warn')?'<input data-bc value="'+esc(x.bc)+'" style="width:130px" placeholder="ברקוד">':esc(x.bc))+'</td><td class="hint" title="'+esc(x.file)+'">'+esc(base(x.file))+(x.img?' <a href="'+esc(x.img)+'" target="_blank" title="בדרייב">☁</a>':'')+'</td>'+
   COLS.map(function(c){return '<td'+(c[2]?' class="ltr"':'')+'><input data-k="'+c[0]+'" value="'+esc(x.f[c[0]]==null?'':x.f[c[0]])+'"'+(can?'':' readonly')+'></td>'}).join('')+'<td><input data-q type="number" min="1" value="'+x.qty+'" style="width:64px"></td>'+(stk?'<td><input data-loc type="number" value="'+esc(x.loc||'')+'" style="width:80px"></td>':'')+
   '<td class="st">'+STT[x.st]+(x.why&&x.why.length?'<small>'+esc(x.why.join(' · '))+'</small>':'')+(S.canTpl&&x.text&&x.st!=='scan'?'<button class="lrn" data-learn title="פותח את מסך התבניות עם הטקסט של התווית והשדות כפי שהם עכשיו בשורה – תבנית חדשה לבדיקה ולשמירה">🎓 למד תבנית</button>':'')+'</td></tr>'});
  $('tb').innerHTML=h;var n=function(s){return ROWS.filter(function(x){return x.st===s}).length};
@@ -199,7 +237,59 @@ $('tb').addEventListener('change',function(e){var tr=e.target.closest('tr[data-i
 $('tb').addEventListener('click',function(e){if(e.target.hasAttribute('data-learn')){var lx=ROWS[+e.target.closest('tr').dataset.i];
  if(!lx.f.brand)return msg('מלא קודם בשורה את החברה (וכמה שיותר שדות נכונים: מק"ט, שם, מידה) – מהם נלמדת התבנית',1);
  ls('lblt_learn',{text:lx.text,f:lx.f,file:base(lx.file),bc:lx.bc,at:Date.now()});window.open('./tpl.html?learn=1','_blank');return}
+ if(e.target.hasAttribute('data-edit')||e.target.hasAttribute('data-z')){edOpen(+e.target.closest('tr').dataset.i);return}
  if(!e.target.hasAttribute('data-z'))return;var x=ROWS[+e.target.closest('tr').dataset.i];$('ovImg').src=x.url;$('ovT').textContent=x.bc+' · '+base(x.file);$('ovTx').textContent=x.text||(x.res&&x.res.text)||'(הטקסט שנקרא יוצג אחרי סריקה בחלון הזה)';$('ov').classList.remove('hide')});
+// ---------- חלון עריכת שורה ----------
+var EDF=[['bc','ברקוד','ltr'],['brand','חברה'],['style','מק"ט','ltr'],['model','שם דגם לקטלוג'],['color','צבע'],['width','רוחב'],['raw','מידה מקורית','ltr'],['sys','שיטה'],['eu','EU','ltr'],['us','US','ltr'],['uk','UK','ltr'],['qty','כמות','ltr'],['loc','איתור','ltr']];
+var ED={i:-1,z:1,r:0,tx:0,ty:0,act:null};
+function edCan(x){return ['ok','warn','fail','nobc','wait'].indexOf(x.st)>=0}
+function edOpen(i){var x=ROWS[i];if(!x)return;ED.i=i;var can=edCan(x);
+ $('edT').textContent='שורה '+(i+1)+' · '+(x.bc||'(בלי ברקוד)')+' · '+base(x.file);
+ $('edS').textContent=STT[x.st]+(x.why&&x.why.length?' – '+x.why.join(' · '):'')+(can?'':' · לקריאה בלבד (השורה לא נשמרת כפריט חדש)');
+ $('edF').innerHTML=EDF.filter(function(c){return c[0]!=='loc'||$('tStk').checked}).map(function(c){var v=c[0]==='bc'?x.bc:c[0]==='qty'?x.qty:c[0]==='loc'?(x.loc||''):(x.f[c[0]]==null?'':x.f[c[0]]);
+  var ro=!can||(c[0]==='bc'&&!x.nobc);return '<label>'+c[1]+'<input data-ef="'+c[0]+'" value="'+esc(v)+'"'+(c[2]?' class="ltr" dir="ltr"':'')+(ro?' readonly':'')+'></label>'}).join('');
+ $('edSave').disabled=!can;ED.act=null;
+ var img=$('vImg');img.onload=function(){edFit()};img.src=x.fo?(x.url||(x.url=URL.createObjectURL(x.fo))):'';ED.r=0;
+ edWords(x);$('edScan').classList.toggle('hide',!x.fo||!!x.text);$('ed').classList.remove('hide')}
+function edWords(x){var t=String(x.text||(x.res&&x.res.text)||'');
+ if(!t.trim()){$('edW').innerHTML='<div class="hint" dir="rtl">אין טקסט – התמונה לא פוענחה'+(x.st==='exists'||x.st==='pending'?' (הפריט קיים, ולכן דולג)':'')+'. אפשר ללחוץ "🔍 פענח את התמונה עכשיו".</div>';$('wHint').textContent='';return}
+ var vals={};Object.keys(x.f).forEach(function(k){var v=String(x.f[k]==null?'':x.f[k]).toUpperCase();if(v)vals[v]=1});if(x.bc)vals[x.bc]=1;
+ $('edW').innerHTML=t.split('\n').filter(function(l){return l.trim()}).map(function(l){var ws=l.trim().split(/\s+/);
+  return '<div class="ln"><button class="w lc" data-w="'+esc(l.trim())+'" title="כל השורה">⧉ שורה</button>'+ws.map(function(w){return '<button class="w'+(vals[w.toUpperCase()]?' ok':'')+'" draggable="true" data-w="'+esc(w)+'" title="לחיצה = העתקה (ושתילה בשדה שנבחר)">'+esc(w)+'</button>'}).join('')+'</div>'}).join('');
+ $('wHint').textContent=' · ירוק = כבר באחד השדות'}
+function edPut(inp,w){if(!inp||inp.readOnly)return;if($('wRep').checked||!inp.value.trim())inp.value=w;else inp.value=(inp.value.trim()+' '+w).trim();inp.dispatchEvent(new Event('input',{bubbles:true}))}
+$('edF').addEventListener('focusin',function(e){if(e.target.dataset.ef){[].forEach.call($('edF').querySelectorAll('input'),function(q){q.classList.remove('act')});e.target.classList.add('act');ED.act=e.target}});
+$('edW').addEventListener('click',function(e){var b=e.target.closest('[data-w]');if(!b)return;var w=b.dataset.w;
+ try{var cp=navigator.clipboard&&navigator.clipboard.writeText(w);if(cp&&cp.catch)cp.catch(function(){})}catch(er){}
+ if(ED.act){edPut(ED.act,w);msg('✔ "'+w+'" → '+ED.act.parentNode.firstChild.textContent)}else msg('✔ הועתק: '+w+' (בחר שדה כדי לשתול בו)')});
+$('edW').addEventListener('dragstart',function(e){var b=e.target.closest('[data-w]');if(b)e.dataTransfer.setData('text/plain',b.dataset.w)});
+$('edF').addEventListener('dragover',function(e){if(e.target.dataset.ef&&!e.target.readOnly){e.preventDefault();e.target.classList.add('drop')}});
+$('edF').addEventListener('dragleave',function(e){if(e.target.dataset)e.target.classList.remove('drop')});
+$('edF').addEventListener('drop',function(e){if(!e.target.dataset.ef)return;e.preventDefault();e.target.classList.remove('drop');edPut(e.target,e.dataTransfer.getData('text/plain'));e.target.focus()});
+function edSave(){var x=ROWS[ED.i];if(!x||!edCan(x))return true;var g=function(k){var q=$('edF').querySelector('[data-ef="'+k+'"]');return q?q.value.trim():null};
+ var bc=g('bc');if(x.nobc&&bc!==null&&bc!==x.bc){if(bc&&!ck(bc)){msg('הברקוד '+bc+' לא תקין (ספרת ביקורת / 12–13 ספרות)',1);return false}}
+ COLS.forEach(function(c){var v=g(c[0]);if(v!==null)x.f[c[0]]=v});
+ var q=g('qty');if(q!==null)x.qty=Math.max(1,Math.round(+q||1));var l=g('loc');if(l!==null&&l!==(x.loc||'')){x.loc=l;x.locSet=true}
+ if(x.st==='fail'||x.st==='wait'){if(x.f.brand||x.f.style){x.st='warn';x.pick=false;x.why=['נערך ידנית']}}
+ else{x.why=x.why||[];if(x.why.indexOf('נערך ידנית')<0)x.why.push('נערך ידנית')}
+ if(x.nobc&&bc!==null&&bc!==x.bc)bcEdit(x,bc);else render();return true}
+function edClose(){$('ed').classList.add('hide');ED.i=-1}
+$('edSave').onclick=function(){if(edSave()){msg('✔ העריכה נשמרה בטבלה');edClose()}};
+$('edX').onclick=edClose;
+$('edPrev').onclick=function(){if(ED.i>0&&edSave())edOpen(ED.i-1)};
+$('edNext').onclick=function(){if(ED.i<ROWS.length-1&&edSave())edOpen(ED.i+1)};
+$('edScan').onclick=function(){var x=ROWS[ED.i];if(!x||!x.fo)return;if(RUN)return msg('הסריקה רצה – המתן לסיום או עצור אותה',1);x.force=true;x.tried=false;$('edScan').textContent='⏳ מפענח…';RUN=true;loop()};
+document.addEventListener('keydown',function(e){if($('ed').classList.contains('hide'))return;if(e.key==='Escape')edClose();else if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.ef){e.preventDefault();$('edSave').click()}});
+// תצוגת התמונה: זום, הזזה, סיבוב
+function edApply(){$('vImg').style.transform='translate(calc(-50% + '+ED.tx+'px), calc(-50% + '+ED.ty+'px)) rotate('+ED.r+'deg) scale('+ED.z+')';$('zInfo').textContent=Math.round(ED.z*100)+'%'+(ED.r?' · '+ED.r+'°':'')}
+function edFit(){var im=$('vImg'),vw=$('vw');if(!im.naturalWidth)return;var rot=ED.r%180!==0,w=rot?im.naturalHeight:im.naturalWidth,h=rot?im.naturalWidth:im.naturalHeight;ED.z=Math.min(vw.clientWidth/w,vw.clientHeight/h)*.96;ED.tx=ED.ty=0;edApply()}
+$('zIn').onclick=function(){ED.z=Math.min(ED.z*1.25,12);edApply()};$('zOut').onclick=function(){ED.z=Math.max(ED.z/1.25,.05);edApply()};$('zFit').onclick=edFit;
+$('rL').onclick=function(){ED.r=(ED.r+270)%360;edFit()};$('rR').onclick=function(){ED.r=(ED.r+90)%360;edFit()};
+$('vw').addEventListener('wheel',function(e){e.preventDefault();ED.z=Math.max(.05,Math.min(12,ED.z*(e.deltaY<0?1.15:1/1.15)));edApply()},{passive:false});
+(function(){var d=null;$('vw').addEventListener('pointerdown',function(e){d={x:e.clientX,y:e.clientY,tx:ED.tx,ty:ED.ty};this.setPointerCapture(e.pointerId);this.style.cursor='grabbing'});
+ $('vw').addEventListener('pointermove',function(e){if(!d)return;ED.tx=d.tx+e.clientX-d.x;ED.ty=d.ty+e.clientY-d.y;edApply()});
+ $('vw').addEventListener('pointerup',function(){d=null;this.style.cursor='grab'});$('vw').addEventListener('dblclick',edFit)})();
+window.addEventListener('resize',function(){if(!$('ed').classList.contains('hide'))edFit()});
 function bcEdit(x,v){if(v&&!ck(v)){msg('הברקוד '+v+' לא תקין (ספרת ביקורת / 12–13 ספרות)',1);render();return}
  x.bc=v;x.why=(x.why||[]).filter(function(w){return !/ברקוד לא נמצא|נקרא מהטקסט|הוקלד ידנית/.test(w)});
  if(!v){x.st='nobc';x.pick=false;x.why=['ברקוד לא נמצא – הקלד אותו בעמודת הברקוד'];render();return}
