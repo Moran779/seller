@@ -182,7 +182,10 @@ function learnFrom(d){var t=String(d.text||''),f=d.f||{},B=String(f.brand||'').t
  var bc=String(d.bc||f.bc||'').replace(/\D/g,''),pre=/^\d{12,13}$/.test(bc)?bc.slice(0,7):'';
  if(pre&&new RegExp(pre.split('').join('\\s*')).test(t)&&!(B&&t.toUpperCase().indexOf(B)>=0))pre=pre.split('').join('\\s*');else pre='';
  if(B&&t.toUpperCase().indexOf(B)>=0)det=reEsc(B);else if(pre){det=pre;notes.push('שם החברה לא מופיע בתווית – הזיהוי לפי 7 הספרות הראשונות של הברקוד (קידומת היצרן)')}else if(st)det=gen(st.s);else notes.push('שם החברה לא מופיע בתווית – הוסף ל"זיהוי" מילה שמופיעה רק בתוויות האלה');
- var nm=findIn(t,f.model),nameRe='';if(nm&&nm.s.length>=3&&!(st&&nm.line===st.line))nameRe=anchor(nm)+capt(nm);
+ // 2.16.3: בדף הקליטה יש שדה אחד "שם דגם לקטלוג" (שם + צבע לפי תבנית השם) – כשהצבע בתוכו: השם = בלי הצבע, ותבנית השם לפי הסדר
+ var mdl=String(f.model||'').replace(/\s+/g,' ').trim(),col=String(f.color||'').replace(/\s+/g,' ').trim(),nameFmt='{שם}',baseName=mdl;
+ if(col&&mdl.toUpperCase().indexOf(col.toUpperCase())>=0&&mdl.length>col.length){var ci=mdl.toUpperCase().indexOf(col.toUpperCase());baseName=(mdl.slice(0,ci)+' '+mdl.slice(ci+col.length)).replace(/\s+/g,' ').trim();nameFmt=ci===0?'{צבע} {שם}':'{שם} {צבע}'}
+ var nm=findIn(t,baseName),nameRe='';if(nm&&nm.s.length>=3&&!(st&&nm.line===st.line))nameRe=anchor(nm)+capt(nm);
  // 2.16.2: צבע – אם הוא ממשיך את השם באותה שורה: אחרי השם (לפי מספר המילים שלו, לא לפי הטקסט שלו), אחרת עוגן רגיל
  var cl=findIn(t,f.color),colorRe='';
  if(cl&&cl.s.length>=3&&!(st&&cl.line===st.line)){var nw=nm?String(nm.s).trim().split(/\s+/).length:0;
@@ -191,10 +194,10 @@ function learnFrom(d){var t=String(d.text||''),f=d.f||{},B=String(f.brand||'').t
  var sizeRe='';if(type==='ביגוד'&&raw){var sz=findIn(t,raw);if(sz&&sz.before.trim())sizeRe=anchor(sz)+'([A-Z0-9\\/]{1,6})'}
  var w=String(f.width||'').toUpperCase(),width=type!=='נעליים'||!w?'':/^(W|M)$/.test(w)?'W':'קוד';
  var sysNew=type!=='נעליים'?'':/^UK/.test(sys)?'UK':/^US/.test(sys)?'US':'EU';
- var v=[B,det,styleRe,fmt,'0','','{שם}',width,sysNew,'כן','נלמד מסריקה'+(d.file?' – '+d.file:''),type,sizeRe,nameRe,B+' – נלמד',colorRe];
+ var v=[B,det,styleRe,fmt,'0','','{שם}',width,sysNew,'כן','נלמד מסריקה'+(d.file?' – '+d.file:''),type,sizeRe,nameRe,B+' – נלמד',colorRe];v[6]=nameFmt;
  CUR={row:0,brand:''};setVals(v);SAVED='';$('edT').textContent='תבנית חדשה – נלמדה מסריקה ('+(d.file||d.bc||'')+'). בדוק בטבלה ושמור';$('bDup').disabled=true;
  SM=[{n:(d.file||'סריקה').slice(0,20),t:t}];SI=0;saveSamples();drawSamples();mark();drawList();test();
- var exp='צפוי: מק"ט '+(f.style||'–')+' · שם '+(f.model||'–')+(f.color?' · צבע '+f.color:'')+(type==='בלי מידה'?'':' · מידה '+(raw||f.eu||'–'));
+ var exp='צפוי: מק"ט '+(f.style||'–')+' · שם '+(baseName||'–')+(f.color?' · צבע '+f.color:'')+(nameFmt!=='{שם}'?' · שם לקטלוג '+mdl:'')+(type==='בלי מידה'?'':' · מידה '+(raw||f.eu||'–'));
  $('saveInfo').textContent=exp;if(notes.length)msg(notes.join(' · '),1);else msg('✔ נבנתה תבנית מהסריקה – בדוק שהטבלה מוציאה את הערכים הנכונים, ושמור')}
 // ---------- דוגמאות ----------
 var SM=[],SI=0;
