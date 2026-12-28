@@ -83,6 +83,7 @@ td.ok{color:#1d7a3a;font-weight:bold}td.no{color:#b42318;font-weight:bold}
    </div>
    <div class="rx cloth" style="margin-top:8px"><label class="fld"><span>ביטוי מידה (לא חובה – בלי ביטוי: SIZE / TAILLE / S M L XL / OS נמצאים לבד)</span><input type="text" data-i="12" class="ltr"></label><button class="sm" data-from="size">⬅ מהבחירה</button></div>
    <div class="rx" style="margin-top:8px"><label class="fld"><span>ביטוי שם (לא חובה – בלי ביטוי השם נבחר לבד)</span><input type="text" data-i="13" class="ltr"></label><button class="sm" data-from="name">⬅ מהבחירה</button></div>
+   <div class="rx" style="margin-top:8px"><label class="fld"><span>ביטוי צבע (לא חובה – בלי ביטוי הצבע נבחר לבד; קבוצה ( ) אחת, אפשר על פני שתי שורות)</span><input type="text" data-i="15" class="ltr"></label><button class="sm" data-from="color">⬅ מהבחירה</button></div>
    <label class="fld" style="margin-top:8px"><span>הערות</span><input type="text" data-i="10"></label>
    <div class="row" style="margin-top:12px"><button class="pr" id="bSave" disabled>💾 שמור בגיליון</button><button id="bDup" disabled>⧉ שכפל לתבנית חדשה</button><button id="bTest">▶ בדוק עכשיו</button><span class="hint" id="saveInfo"></span></div>
   </div>
@@ -136,13 +137,13 @@ $('lst').onclick=function(e){var b=e.target.closest('button');if(!b)return;var r
  if(isDirty()&&!confirm('יש שינויים שלא נשמרו. להמשיך בלי לשמור?'))return;if(b.dataset.dup)dup(x.v);else open(x)};
 // ---------- עריכה ----------
 function fields(){return [].slice.call(document.querySelectorAll('#ed [data-i]'))}
-function vals(){var v=[];for(var i=0;i<15;i++)v.push('');fields().forEach(function(f){v[+f.dataset.i]=f.value.trim()});return v}
+function vals(){var v=[];for(var i=0;i<16;i++)v.push('');fields().forEach(function(f){v[+f.dataset.i]=f.value.trim()});return v}
 function setVals(v){fields().forEach(function(f){var x=v[+f.dataset.i];x=x==null?'':String(x);if(f.tagName==='SELECT'&&x&&![].some.call(f.options,function(o){return o.value===x})){var o=document.createElement('option');o.value=o.textContent=x;f.appendChild(o)}f.value=x;if(f.tagName==='SELECT'&&f.selectedIndex<0)f.selectedIndex=0});typeUI()}
 function isDirty(){return CUR&&JSON.stringify(vals())!==SAVED}
 function mark(){$('dirty').textContent=isDirty()?'● לא נשמר':'';$('bSave').disabled=!CUR||!isDirty()&&!!CUR.row}
 function open(x){CUR={row:x.row,brand:x.v[0]};setVals(x.v);SAVED=JSON.stringify(vals());$('edT').textContent='עריכה: '+(x.v[14]||x.v[0])+' (שורה '+x.row+' בגיליון)';$('bDup').disabled=false;$('saveInfo').textContent='';mark();drawList();loadSamples();test()}
 function dup(v){v=v.slice();v[14]=(v[14]||v[0])+' (עותק)';CUR={row:0,brand:''};setVals(v);SAVED='';$('edT').textContent='תבנית חדשה (עותק) – עדיין לא נשמרה';$('bDup').disabled=true;mark();drawList();loadSamples();test()}
-$('bNew').onclick=function(){if(isDirty()&&!confirm('יש שינויים שלא נשמרו. להמשיך?'))return;CUR={row:0,brand:''};setVals(['','','','$1','0','','{שם}','','EU','כן','','נעליים','','','']);SAVED='';$('edT').textContent='תבנית חדשה – עדיין לא נשמרה';$('bDup').disabled=true;mark();drawList();loadSamples();test()};
+$('bNew').onclick=function(){if(isDirty()&&!confirm('יש שינויים שלא נשמרו. להמשיך?'))return;CUR={row:0,brand:''};setVals(['','','','$1','0','','{שם}','','EU','כן','','נעליים','','','','']);SAVED='';$('edT').textContent='תבנית חדשה – עדיין לא נשמרה';$('bDup').disabled=true;mark();drawList();loadSamples();test()};
 $('bDup').onclick=function(){if(CUR)dup(vals())};
 var TH={'נעליים':'נעליים: המידה נקראת כ-EU / UK / US / CM ומומרת ל-EU לפי הקטלוג (כמו היום).','ביגוד':'ביגוד: המידה נשמרת כפי שהיא (S / M / L / XL / 10 / 14 / OS), בלי המרה ל-EU. "ONE SIZE" / "O/S" נשמרים כ-OS.','בלי מידה':'בלי מידה: מזרן יוגה, כדור, בקבוק – לא מחפשים מידה; כל ברקוד הוא פריט.'};
 function typeUI(){var t=document.querySelector('#ed [data-i="11"]').value;$('typeHint').textContent=TH[t]||'';[].forEach.call(document.querySelectorAll('#ed .shoe'),function(e){e.classList.toggle('hide',t!=='נעליים')});[].forEach.call(document.querySelectorAll('#ed .cloth'),function(e){e.classList.toggle('hide',t!=='ביגוד')})}
@@ -158,12 +159,15 @@ function gen(s){var keep=$('oLet').checked,flex=$('oFlex').checked,out='',runs=s
   if(/^\d+$/.test(p))out+='\\d'+q;else if(/^[A-Za-z]+$/.test(p))out+=keep?p.toUpperCase():'[A-Z]'+q;else if(/^\s+$/.test(p))out+='\\s*';else out+=reEsc(p)});return out}
 function sel(){var t=$('sTxt'),a=t.selectionStart,b=t.selectionEnd;if(a===b)return null;var v=t.value,ls0=v.lastIndexOf('\n',a-1)+1,le=v.indexOf('\n',b);if(le<0)le=v.length;
  return {s:v.slice(a,b).trim(),before:v.slice(ls0,a),after:v.slice(b,le),line:v.slice(ls0,le).trim(),prev:(v.slice(0,ls0).replace(/\n+$/,'').split('\n').pop()||'').trim()}}
+// 2.16.2: קבוצה לפי מה שנבחר – אם אחריו יש עוד טקסט בשורה: בדיוק אותו מספר מילים; אם הוא עובר שורה: גם השורה הבאה; אחרת – עד סוף השורה
+function capt(x){var s=String(x.s||'').trim();if(/\n/.test(s))return '([^\\n]+\\n[^\\n]+)';var w=s.split(/\s+/).length;return x.after&&x.after.trim()?'((?:\\S+\\s+){'+(w-1)+'}\\S+)':'([^\\n]+)'}
 function anchor(x){var lab=x.before.replace(/\s+$/,'');if(lab.trim())return reEsc(lab.trim().slice(-14))+'\\s*';if(x.prev)return reEsc(x.prev.slice(-24))+'\\s*\\n\\s*';return '^\\s*'}
 document.querySelectorAll('[data-from]').forEach(function(b){b.onclick=function(){var x=sel();if(!x||!x.s)return msg('סמן קודם בעכבר את הטקסט בתווית לדוגמה',1);var k=b.dataset.from,f,v;
  if(k==='det'){f=document.querySelector('#ed [data-i="1"]');v=reEsc(x.s.toUpperCase());f.value=f.value?f.value+'|'+v:v}
  else if(k==='sty'){f=document.querySelector('#ed [data-i="2"]');f.value='\\b('+gen(x.s)+')\\b';document.querySelector('#ed [data-i="3"]').value='$1'}
  else if(k==='size'){f=document.querySelector('#ed [data-i="12"]');f.value=anchor(x)+'([A-Z0-9\\/]{1,6})'}
- else if(k==='name'){f=document.querySelector('#ed [data-i="13"]');f.value=anchor(x)+'([^\\n]+)'}
+ else if(k==='name'){f=document.querySelector('#ed [data-i="13"]');f.value=anchor(x)+capt(x)}
+ else if(k==='color'){f=document.querySelector('#ed [data-i="15"]');f.value=anchor(x)+capt(x)}
  mark();test()}});
 // ---------- למד תבנית מסריקה (מדף הקליטה מאקסל) ----------
 function findIn(t,str){str=String(str||'').trim();if(!str)return null;var re;try{var cs=str.replace(/[\s\-\/.]+/g,'').split('');re=new RegExp(cs.map(reEsc).join('[\\s\\-\\/.]*'),'i')}catch(e){return null}
@@ -173,16 +177,24 @@ function learnFrom(d){var t=String(d.text||''),f=d.f||{},B=String(f.brand||'').t
  var type=sys==='ביגוד'||/^(XXXS|XXS|XS|S|M|L|XL|XXL|XXXL|[2-6]XL|OS)$/i.test(raw)?'ביגוד':sys==='ללא'||(!raw&&(f.eu===''||f.eu==null))?'בלי מידה':'נעליים';
  var st=findIn(t,f.style),styleRe='',det='';
  var fmt='$1';if(st){$('oLet').checked=false;$('oFlex').checked=false;var segs=st.s.match(/[A-Za-z0-9]+|[^A-Za-z0-9]+/g)||[],k=0,want=String(f.style).toUpperCase(),pos=0;fmt='';
-  styleRe='\\b'+segs.map(function(g){if(/^[A-Za-z0-9]+$/.test(g)){k++;var j=want.indexOf(g.toUpperCase(),pos);if(j>=0){fmt+=want.slice(pos,j)+'$'+k;pos=j+g.length}else fmt+='$'+k;return '('+gen(g)+')'}return /^\s+$/.test(g)?'\\s*':gen(g)}).join('')+'\\b';fmt+=want.slice(pos);if(k===1&&fmt==='$1')fmt='$1'}else if(f.style)notes.push('המק"ט "'+f.style+'" לא נמצא בטקסט – סמן אותו בדוגמה ולחץ "מהבחירה"');
- if(B&&t.toUpperCase().indexOf(B)>=0)det=reEsc(B);else if(st)det=gen(st.s);else notes.push('שם החברה לא מופיע בתווית – הוסף ל"זיהוי" מילה שמופיעה רק בתוויות האלה');
- var nm=findIn(t,f.model),nameRe='';if(nm&&nm.s.length>=3&&!(st&&nm.line===st.line))nameRe=anchor(nm)+'([^\\n]+)';
+  var bL=/[A-Za-z0-9]$/.test(st.before)?'':'\\b',bR=/^[A-Za-z0-9]/.test(st.after)?'':'\\b';   // 2.16.2: מק"ט שצמודה אליו המידה (101011TB43) – בלי גבול מילה באותו צד
+  styleRe=bL+segs.map(function(g){if(/^[A-Za-z0-9]+$/.test(g)){k++;var j=want.indexOf(g.toUpperCase(),pos);if(j>=0){fmt+=want.slice(pos,j)+'$'+k;pos=j+g.length}else fmt+='$'+k;return '('+gen(g)+')'}return /^\s+$/.test(g)?'\\s*':gen(g)}).join('')+bR;fmt+=want.slice(pos);if(k===1&&fmt==='$1')fmt='$1'}else if(f.style)notes.push('המק"ט "'+f.style+'" לא נמצא בטקסט – סמן אותו בדוגמה ולחץ "מהבחירה"');
+ var bc=String(d.bc||f.bc||'').replace(/\D/g,''),pre=/^\d{12,13}$/.test(bc)?bc.slice(0,7):'';
+ if(pre&&new RegExp(pre.split('').join('\\s*')).test(t)&&!(B&&t.toUpperCase().indexOf(B)>=0))pre=pre.split('').join('\\s*');else pre='';
+ if(B&&t.toUpperCase().indexOf(B)>=0)det=reEsc(B);else if(pre){det=pre;notes.push('שם החברה לא מופיע בתווית – הזיהוי לפי 7 הספרות הראשונות של הברקוד (קידומת היצרן)')}else if(st)det=gen(st.s);else notes.push('שם החברה לא מופיע בתווית – הוסף ל"זיהוי" מילה שמופיעה רק בתוויות האלה');
+ var nm=findIn(t,f.model),nameRe='';if(nm&&nm.s.length>=3&&!(st&&nm.line===st.line))nameRe=anchor(nm)+capt(nm);
+ // 2.16.2: צבע – אם הוא ממשיך את השם באותה שורה: אחרי השם (לפי מספר המילים שלו, לא לפי הטקסט שלו), אחרת עוגן רגיל
+ var cl=findIn(t,f.color),colorRe='';
+ if(cl&&cl.s.length>=3&&!(st&&cl.line===st.line)){var nw=nm?String(nm.s).trim().split(/\s+/).length:0;
+  if(nm&&nameRe&&cl.before.trim().toUpperCase().slice(-nm.s.trim().length)===nm.s.trim().toUpperCase())colorRe=anchor(nm)+'(?:\\S+\\s+){'+nw+'}'+capt(cl);else colorRe=anchor(cl)+capt(cl)}
+ else if(f.color)notes.push('הצבע "'+f.color+'" לא נמצא בטקסט – סמן אותו בדוגמה ולחץ "מהבחירה" ליד "ביטוי צבע"');
  var sizeRe='';if(type==='ביגוד'&&raw){var sz=findIn(t,raw);if(sz&&sz.before.trim())sizeRe=anchor(sz)+'([A-Z0-9\\/]{1,6})'}
  var w=String(f.width||'').toUpperCase(),width=type!=='נעליים'||!w?'':/^(W|M)$/.test(w)?'W':'קוד';
  var sysNew=type!=='נעליים'?'':/^UK/.test(sys)?'UK':/^US/.test(sys)?'US':'EU';
- var v=[B,det,styleRe,fmt,'0','','{שם}',width,sysNew,'כן','נלמד מסריקה'+(d.file?' – '+d.file:''),type,sizeRe,nameRe,B+' – נלמד'];
+ var v=[B,det,styleRe,fmt,'0','','{שם}',width,sysNew,'כן','נלמד מסריקה'+(d.file?' – '+d.file:''),type,sizeRe,nameRe,B+' – נלמד',colorRe];
  CUR={row:0,brand:''};setVals(v);SAVED='';$('edT').textContent='תבנית חדשה – נלמדה מסריקה ('+(d.file||d.bc||'')+'). בדוק בטבלה ושמור';$('bDup').disabled=true;
  SM=[{n:(d.file||'סריקה').slice(0,20),t:t}];SI=0;saveSamples();drawSamples();mark();drawList();test();
- var exp='צפוי: מק"ט '+(f.style||'–')+' · שם '+(f.model||'–')+(type==='בלי מידה'?'':' · מידה '+(raw||f.eu||'–'));
+ var exp='צפוי: מק"ט '+(f.style||'–')+' · שם '+(f.model||'–')+(f.color?' · צבע '+f.color:'')+(type==='בלי מידה'?'':' · מידה '+(raw||f.eu||'–'));
  $('saveInfo').textContent=exp;if(notes.length)msg(notes.join(' · '),1);else msg('✔ נבנתה תבנית מהסריקה – בדוק שהטבלה מוציאה את הערכים הנכונים, ושמור')}
 // ---------- דוגמאות ----------
 var SM=[],SI=0;
