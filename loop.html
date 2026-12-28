@@ -170,15 +170,24 @@ function scan(code){if(MODAL){hold(code);return}
  if(!/^\d{6,14}$/.test(code)){beepBad();msg('ברקוד לא תקין: '+code,1);return}
  var bc=look(code),loc=LOC.loc||'',id=nid();
  if(bc){beepOk();var info=CAT[bc];touch(bc,loc,info[0]+(info[2]?' · ממתין לאישור':''),'',id);OUT.push({id:id,bc:bc,loc:loc});ls('sj_out',OUT);flushSoon();return}
- if(JK[code]){beepJob();touch(code,loc,JK[code].label,'',id);OUT.push({id:id,bc:code,loc:loc});ls('sj_out',OUT);flushSoon();return}
+ if(JK[code]){beepJob();touch(code,loc,JK[code].label,'',id);OUT.push({id:id,bc:code,loc:loc,w:JK[code].label==='⏳'?1:0});ls('sj_out',OUT);flushSoon();return}
  beepBad();openNf(code)}
 var flT=null,flying=false;
 function flushSoon(){clearTimeout(flT);flT=setTimeout(flush,600)}
 function flush(){if(flying||!OUT.length||!J)return;flying=true;var part=OUT.slice(0,100),retry=false;
- run('lbl_sj_add',[S.ses,J.job,part]).then(function(r){var ids={};part.forEach(function(x){ids[x.id]=1});OUT=OUT.filter(function(x){return !ids[x.id]});ls('sj_out',OUT);if(r.bad&&r.bad.length)msg('לא נרשמו (לא נמצאו בקטלוג בשרת): '+r.bad.join(', '),1)})
+ run('lbl_sj_add',[S.ses,J.job,part]).then(function(r){var ids={};part.forEach(function(x){ids[x.id]=1});OUT=OUT.filter(function(x){return !ids[x.id]});ls('sj_out',OUT);if(r.gone&&r.gone.length)sjGone(r.gone);if(r.bad&&r.bad.length)msg('לא נרשמו (לא נמצאו בקטלוג בשרת): '+r.bad.join(', '),1)})
  .catch(function(e){if(sesErr(e))return;retry=true;msg(/העבודה/.test(e.message)?e.message:'⏳ אין חיבור – הסריקות נשמרו בטלפון ויישלחו',1)})
  .then(function(){flying=false;render();if(OUT.length)setTimeout(flush,retry?4000:300)})}
 setInterval(function(){if(!flying&&OUT.length)flush()},5000);
+// ---------- שורות שנמחקו במחשב (2.17.0) ----------
+function dropIds(bc,ids){var d={};(ids||[]).forEach(function(i){d[i]=1});L=L.filter(function(r){if(r.bc!==bc)return true;var hit=false;Object.keys(r.ids).forEach(function(i){if(d[i]){delete r.ids[i];hit=true}});if(!hit)return true;r.n=Object.keys(r.ids).length;if(r.n)return true;delete LBY[key(r.bc,r.loc)];return false});
+ if(!L.some(function(r){return r.bc===bc}))delete JK[bc]}
+// נסרק ברקוד שהרגע נמחק במחשב: הסריקה לא נרשמה – צריך תווית מחדש
+function sjGone(g){g.forEach(function(x){dropIds(x.bc,[x.id]);delete JK[x.bc];HELD.push(x.bc)});render();beepBad();if(MODAL)nfQ();else openNf(HELD.shift());msg('השורה נמחקה במחשב – צלם את התווית מחדש',1)}
+var pulling=false;
+function pullDel(){if(pulling||flying||!J||J.last==null||!S.ses||document.hidden)return;pulling=true;var j=J;
+ run('lbl_sj_pull',[S.ses,j.job,j.last]).then(function(r){if(J!==j)return;j.last=r.last;var n=0;(r.rows||[]).forEach(function(x){if(x.st==='נמחק'){dropIds(x.bc,x.data&&x.data.ids);n++}});if(n){render();msg('🗑 '+n+' שורות נמחקו במחשב')}}).catch(function(e){sesErr(e)}).then(function(){pulling=false})}
+setInterval(pullDel,6000);document.addEventListener('visibilitychange',function(){if(!document.hidden)pullDel()});
 // ---------- ברקוד שלא בקטלוג ----------
 function openNf(code){MODAL={code:code,prod:null};camPause(true);$('nfBc').textContent=code;$('nfBrand').value=$('brand').value;$('nfPrd').textContent='';$('nfFixBox').classList.add('hide');$('nfFixIn').value='';nfQ();$('nf').classList.remove('hide');if(document.activeElement)document.activeElement.blur()}
 function closeNf(){MODAL=null;$('nf').classList.add('hide');var q=HELD;HELD=[];nfQ();camPause(false);setTimeout(scFocus,0);q.forEach(function(c){setTimeout(function(){scan(c)},0)})}
