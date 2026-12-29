@@ -29,7 +29,7 @@ select,input{font:inherit;font-size:17px;width:100%;padding:10px 12px;border:1px
 .li{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eef2f6;padding:7px 0;font-size:15px}
 .li .tx{flex:1;min-width:0}.li .tx small{display:block;color:#64748b;font-size:12px}
 .li .q{font-size:20px;font-weight:bold;min-width:46px;text-align:center}
-.li.new{background:#f0fdf4}.li.nf{background:#fff7ed}.li.lt{background:#fef3c7}.li.busy{opacity:.7}
+.li.new{background:#f0fdf4}.li.nf{background:#fff7ed}.li.lt{background:#fef3c7}.li.busy{opacity:.7}.li.del{background:#fde8e6}.li.del .tx b{text-decoration:line-through}.li button.on{background:#b42318;color:#fff}
 .li button{font:inherit;font-size:15px;border:1px solid #9fb3c8;background:#f8fafc;border-radius:10px;padding:8px 10px;min-height:44px}
 .li img{width:44px;height:44px;object-fit:cover;border-radius:8px}
 #nf{position:fixed;inset:0;background:#000b;z-index:60;display:flex;align-items:center;justify-content:center;padding:12px}
@@ -66,7 +66,7 @@ select,input{font:inherit;font-size:17px;width:100%;padding:10px 12px;border:1px
   <div class="row"><button class="big" id="bCam">📷 מצלמה</button><button class="big sec" id="bLoc2" style="flex:.7">📍 החלף איתור</button></div>
   <div class="stt" id="stt"></div>
  </div>
- <div class="card hide" id="listC"><b>נסרקו (האחרון למעלה)</b><div id="list"></div></div>
+ <div class="card hide" id="listC"><b>נסרקו (האחרון למעלה)</b><button class="big rd hide" id="bDelL" type="button"></button><div id="list"></div></div>
  <input id="fLbl" type="file" accept="image/*" capture="environment" class="hide"><input id="fPrd" type="file" accept="image/*" capture="environment" class="hide">
 </main>
 <div class="msg" id="msg"></div>
@@ -110,6 +110,7 @@ function sesErr(e){if(/הכניסה פגה|אין הרשאה/.test(e.message)){l
 var J=null,CAT={},JK={},L=[],LBY={},OUT=ls('sj_out')||[],LOC=null,MODAL=null,HELD=[],IGN=0,AC=null;
 function startMain(){show('main');$('who').textContent='📲 קליטה רציפה · '+S.user;
  run('lbl_brands',[S.ses]).then(function(b){var o='<option value="">🔎 לא יודע – זיהוי אוטומטי</option>'+b.map(function(x){return '<option>'+esc(x.b||x)+'</option>'}).join('');$('brand').innerHTML=o;$('nfBrand').innerHTML=o;$('brand').value=ls('sj_brand')||''}).catch(function(e){sesErr(e)});
+ run('lbl_me',[S.ses]).then(function(m){S.canDelRow=!!(m&&m.canDelRow);render()}).catch(function(){});
  join(URLCODE||ls('sj_code')||'')}
 function join(code){$('jobB').className='ban b';$('jobB').innerHTML='<span class="spin"></span> מתחבר לדף batch במחשב…';
  run('lbl_sj_join',[S.ses,code]).then(function(r){J=r;ls('sj_code',code||null);if(ls('sj_job')!==r.job){OUT=[];ls('sj_out',[]);ls('sj_job',r.job)}CAT=r.cat||{};JK={};L=[];LBY={};
@@ -144,17 +145,35 @@ function apply(x){   // שורה מהשרת (בהצטרפות) – בונה את
  if(!r){r=LBY[k]={bc:x.bc,loc:x.loc,label:x.label,st:x.st,n:0,ids:{},photo:''};L.unshift(r)}
  if(!r.ids[x.id]){r.ids[x.id]=1;r.n++}
  r.label=x.label||r.label;if(x.st!=='חדש – כבר צולם')r.st=x.st;if(x.photo)r.photo=x.photo}
-function touch(bc,loc,label,st,id){var k=key(bc,loc),r=LBY[k];if(!r){r=LBY[k]={bc:bc,loc:loc,label:label,st:st,n:0,ids:{},photo:''}}else{L.splice(L.indexOf(r),1);if(label)r.label=label;if(st)r.st=st}
+function touch(bc,loc,label,st,id){var k=key(bc,loc),r=LBY[k];if(!r){r=LBY[k]={bc:bc,loc:loc,label:label,st:st,n:0,ids:{},photo:''}}else{r.del=false;L.splice(L.indexOf(r),1);if(label)r.label=label;if(st)r.st=st}
  if(id&&!r.ids[id]){r.ids[id]=1;r.n++}L.unshift(r);render();return r}
 function render(){var c=CAT,chk=J&&J.exist==='check';
  $('list').innerHTML=L.slice(0,200).map(function(r,i){var info=c[r.bc],nf=!info,cls=r.st==='חסרה תווית'?'lt':nf?'nf':'';
   var canPh=!r.photo&&!(info&&info[3])&&!r.busy;
-  return '<div class="li '+cls+(r.busy?' busy':'')+'" data-i="'+i+'"><div class="q">'+(chk&&info?'✔':'×'+r.n)+'</div><div class="tx"><b>'+esc(r.label||'')+'</b><small class="ltr">'+esc(r.bc)+(r.loc?' · @'+esc(r.loc):'')+'</small>'+(r.busy?'<small><span class="spin"></span> '+esc(r.busy)+'</small>':'')+(nf&&r.st?'<small>'+esc(r.st)+'</small>':'')+'</div>'+
-   (r.photo?'<img src="'+esc(r.photo)+'" alt="">':'')+(r.st==='חסרה תווית'&&!r.busy?'<button data-lbl>📷 תווית</button>':'')+(canPh?'<button data-ph title="תמונת מוצר – נכנסת לגלריה כזמנית">🖼</button>':'')+'</div>'}).join('');
+  return '<div class="li '+cls+(r.busy?' busy':'')+(r.del?' del':'')+'" data-i="'+i+'"><div class="q">'+(chk&&info?'✔':'×'+r.n)+'</div><div class="tx"><b>'+esc(r.label||'')+'</b><small class="ltr">'+esc(r.bc)+(r.loc?' · @'+esc(r.loc):'')+'</small>'+(r.busy?'<small><span class="spin"></span> '+esc(r.busy)+'</small>':'')+(nf&&r.st?'<small>'+esc(r.st)+'</small>':'')+'</div>'+
+   (r.photo?'<img src="'+esc(r.photo)+'" alt="">':'')+(r.st==='חסרה תווית'&&!r.busy?'<button data-lbl>📷 תווית</button>':'')+(canPh?'<button data-ph title="תמונת מוצר – נכנסת לגלריה כזמנית">🖼</button>':'')+(S.canDelRow&&nf&&!r.busy?'<button data-dl'+(r.del?' class="on"':'')+' title="סימון למחיקה">🗑</button>':'')+'</div>'}).join('');delBtn();
  var units=L.reduce(function(a,r){return a+r.n},0),nl=L.filter(function(r){return r.st==='חסרה תווית'}).length;
  $('stt').innerHTML='<span>שורות: <b>'+L.length+'</b></span><span>סריקות: <b>'+units+'</b></span>'+(nl?'<span style="color:#b45309">חסרות תוויות: <b>'+nl+'</b></span>':'')+(OUT.length?'<span>⏳ ממתינות לשליחה: <b>'+OUT.length+'</b></span>':'')+(IGN?'<span style="color:#b42318">לא נשמרו בזמן הודעה: <b>'+IGN+'</b></span>':'');
  $('net').textContent=OUT.length?'⏳'+OUT.length:''}
-$('list').onclick=function(e){var it=e.target.closest('[data-i]');if(!it)return;var r=L[+it.dataset.i];if(!r)return;
+// ---------- מחיקת שורות שטרם נשמרו (2.17.2 – דף בלבד; השרת: lbl_bdel, הרשאת "מחיקת שורות בקליטה") ----------
+// הקשה מסמנת; "מחק" דורש הקשה שנייה לאישור. Enter של האקדח לא מפעיל (e.detail=0 = מקלדת).
+var ARM=null,DELB=false;
+function marked(){return L.filter(function(r){return r.del&&!CAT[r.bc]&&!r.busy})}
+function disarm(){clearTimeout(ARM);ARM=null}
+function delBtn(){var n=S.canDelRow?marked().length:0,b=$('bDelL');b.classList.toggle('hide',!n&&!DELB);if(!n)disarm();if(DELB)return;var t=n===1?'שורה אחת':n+' שורות';b.textContent=ARM?'⚠ הקש שוב לאישור – מחיקת '+t+' (גם במחשב)':'🗑 מחק '+t}
+$('bDelL').onclick=function(e){if(e.detail===0||DELB||!J)return;this.blur();scFocus();
+ if(!ARM){ARM=setTimeout(function(){ARM=null;delBtn()},5000);delBtn();return}
+ disarm();if(flying)return msg('הסריקות עוד נשלחות – נסה שוב בעוד רגע',1);
+ var q=marked();if(!q.length)return;DELB=true;$('bDelL').disabled=true;$('bDelL').textContent='⏳ מוחק…';var kept=[],go=[],done=null;
+ run('lbl_bcheck',[S.ses,q.map(function(r){return r.bc})]).then(function(r){var f=r.found||{};q.forEach(function(x){if(f[x.bc]){kept.push(x);x.del=false;x.label='נשמר · '+(f[x.bc].model||x.label||'')}else go.push(x)});
+   if(!go.length)return null;
+   // last=0: כל הסריקות של השורה (ברקוד + איתור), גם מטלפון אחר באותה עבודה
+   return run('lbl_bdel',[S.ses,J.job,0,go.map(function(x){return{bc:x.bc,ids:Object.keys(x.ids),st:'מהטלפון'}})])})
+ .then(function(r){done=r;go.forEach(function(x){var ids=Object.keys(x.ids);OUT=OUT.filter(function(o){return ids.indexOf(o.id)<0});dropIds(x.bc,ids)});ls('sj_out',OUT);
+   var im=done&&done.imgs;msg((go.length?'🗑 נמחקו '+go.length+' שורות, גם במחשב'+(im&&im.ok?' · '+im.ok+' תמונות לאשפה':''):'')+(kept.length?(go.length?' · ':'')+kept.length+' כבר נשמרו – לא נמחקו':''),!!kept.length)})
+ .catch(function(e){if(!sesErr(e))msg(e.message,1)}).then(function(){DELB=false;$('bDelL').disabled=false;render();scFocus()})};
+$('list').onclick=function(e){if(e.target.hasAttribute('data-dl')){if(e.detail===0||DELB)return;var dr=L[+e.target.closest('[data-i]').dataset.i];if(dr){dr.del=!dr.del;disarm();render();scFocus()}return}
+ var it=e.target.closest('[data-i]');if(!it)return;var r=L[+it.dataset.i];if(!r)return;
  if(e.target.hasAttribute('data-lbl')){PHOTO={kind:'lbl',r:r};$('fLbl').value='';$('fLbl').click()}
  else if(e.target.hasAttribute('data-ph')){PHOTO={kind:'prd',r:r};$('fPrd').value='';$('fPrd').click()}};
 // ---------- סריקה ----------
@@ -174,7 +193,7 @@ function scan(code){if(MODAL){hold(code);return}
  beepBad();openNf(code)}
 var flT=null,flying=false;
 function flushSoon(){clearTimeout(flT);flT=setTimeout(flush,600)}
-function flush(){if(flying||!OUT.length||!J)return;flying=true;var part=OUT.slice(0,100),retry=false;
+function flush(){if(flying||DELB||!OUT.length||!J)return;flying=true;var part=OUT.slice(0,100),retry=false;
  run('lbl_sj_add',[S.ses,J.job,part]).then(function(r){var ids={};part.forEach(function(x){ids[x.id]=1});OUT=OUT.filter(function(x){return !ids[x.id]});ls('sj_out',OUT);if(r.gone&&r.gone.length)sjGone(r.gone);if(r.bad&&r.bad.length)msg('לא נרשמו (לא נמצאו בקטלוג בשרת): '+r.bad.join(', '),1)})
  .catch(function(e){if(sesErr(e))return;retry=true;msg(/העבודה/.test(e.message)?e.message:'⏳ אין חיבור – הסריקות נשמרו בטלפון ויישלחו',1)})
  .then(function(){flying=false;render();if(OUT.length)setTimeout(flush,retry?4000:300)})}
