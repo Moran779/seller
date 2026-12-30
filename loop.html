@@ -48,7 +48,7 @@ select,input{font:inherit;font-size:17px;width:100%;padding:10px 12px;border:1px
 #cQb{position:absolute;left:4%;right:4%;top:12px;background:#fff;color:#16324f;border-radius:16px;padding:12px;box-shadow:0 2px 12px #000a;text-align:center;font-weight:bold}
 #cQb input{font:inherit;font-size:32px;text-align:center;direction:ltr;width:100%;padding:8px;margin:8px 0;border:2px solid #24486e;border-radius:12px;background:#fff;color:#16324f}
 #cQb .r{display:flex;gap:8px}#cQb button{flex:1;min-height:56px;font:inherit;font-size:19px;font-weight:bold;border:0;border-radius:12px;background:#1f7a3a;color:#fff}#cQb #cQx{background:#e3eaf2;color:#16324f}
-#gQb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 12px}#gQ{scroll-margin-top:66px;background:#e0f2fe;border:2px solid #24486e;border-radius:12px;padding:10px;margin-top:10px;text-align:center;font-weight:bold}#gQ input{font-size:28px;text-align:center;direction:ltr;margin:8px 0}#gQp{font-size:15px;min-height:20px}#gQp.w{color:#b42318}
+#gQb{padding:8px 12px;font-size:15px;line-height:1.35}#gQb span{display:block;font-size:14px;font-weight:normal;overflow-wrap:anywhere}#gQ{scroll-margin-top:66px;background:#e0f2fe;border:2px solid #24486e;border-radius:12px;padding:10px;margin-top:10px;text-align:center;font-weight:bold}#gQ input{font-size:28px;text-align:center;direction:ltr;margin:8px 0}#gQp{font-size:15px;min-height:20px}#gQp.w{color:#b42318}
 </style></head><body>
 <header id="hd" class="hide"><div class="hr"><b id="who">📲 קליטה רציפה למחשב</b><span id="net"></span><button id="bOut">יציאה</button></div></header>
 <section id="login" class="hide"><h2 style="margin:4px 0">📲 קליטה רציפה למחשב</h2><p style="margin:4px 0">בחר את שמך והקלד את הקוד האישי:</p>
@@ -276,7 +276,7 @@ function addUnits(c,n){var bc=look(c.code)||c.code,r=LBY[key(bc,c.loc)],w=JK[bc]
 var GS=null;
 function gunHit(bc,loc){gunClose();if(!$('cam').classList.contains('hide')){GS=null;render();return}var r=LBY[key(bc,loc)];GS=GS&&GS.code===bc&&GS.loc===loc?{code:bc,loc:loc,n:Math.min(GS.n+1,r.n)}:{code:bc,loc:loc,n:1};render()}
 function gunCan(r){return !!(GS&&GS.code===r.bc&&GS.loc===(r.loc||'')&&!(J&&J.exist==='check'&&look(r.bc)))}
-function gunBtn(){var r=gunRow(),on=!!r&&gunCan(r)&&$('gQ').classList.contains('hide');$('gQb').classList.toggle('hide',!on);if(on)$('gQb').textContent='✏ הזן כמות · ×'+tot(r)+' '+(r.label||r.bc)}
+function gunBtn(){var r=gunRow(),on=!!r&&gunCan(r)&&$('gQ').classList.contains('hide');$('gQb').classList.toggle('hide',!on);if(on)$('gQb').innerHTML='✏ הזן כמות · <bdi>×'+tot(r)+'</bdi><span>'+esc(r.label||r.bc)+'</span>'}
 $('gQb').onclick=function(e){if(e.detail!==0)gunOpen()};
 function gunRow(){return GS&&LBY[key(GS.code,GS.loc)]}
 function gunOpen(){var r=gunRow();if(!r)return;$('gQt').textContent=(r.label||r.bc)+' – כמה יחידות סרקת עכשיו בסך הכול? (כולל '+GS.n+' שכבר נספרו)';$('gQn').value='';$('gQn').placeholder=String(GS.n);gunSay('');$('gQ').classList.remove('hide');gunBtn();$('gQn').focus();gunTop();setTimeout(gunTop,400)}
