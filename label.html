@@ -54,7 +54,11 @@ details{margin-top:8px;font-size:13px;color:#5b6b7b}pre{white-space:pre-wrap;dir
 #cam .bot input{flex:1;font-size:18px;padding:10px;border-radius:10px;border:0;direction:ltr}
 #cam .aim{position:absolute;left:8%;right:8%;top:42%;height:16%;border:3px solid #22c55e;border-radius:12px;pointer-events:none}
 #cam .ok{position:absolute;top:30%;left:0;right:0;text-align:center;font-size:30px;font-weight:bold;color:#22c55e;text-shadow:0 0 8px #000;pointer-events:none;white-space:pre-line;padding:0 10px}
-#cGo{position:absolute;left:8%;right:8%;bottom:18px;min-height:76px;font:inherit;font-size:24px;font-weight:bold;border:0;border-radius:16px;background:#1f7a3a;color:#fff;box-shadow:0 2px 12px #000a}
+#cGoR{position:absolute;left:4%;right:4%;bottom:18px;display:flex;gap:10px}
+#cGoR button{min-height:76px;font:inherit;font-size:22px;font-weight:bold;border:0;border-radius:16px;background:#1f7a3a;color:#fff;box-shadow:0 2px 12px #000a;flex:1.6}#cGoR #cQty{flex:1;background:#24486e}
+#cQb{position:absolute;left:4%;right:4%;top:12px;background:#fff;color:#16324f;border-radius:16px;padding:12px;box-shadow:0 2px 12px #000a;text-align:center;font-weight:bold}
+#cQb input{font:inherit;font-size:32px;text-align:center;direction:ltr;width:100%;padding:8px;margin:8px 0;border:2px solid #24486e;border-radius:12px;background:#fff;color:#16324f}
+#cQb .r{display:flex;gap:8px}#cQb button{flex:1;min-height:56px;font:inherit;font-size:19px;font-weight:bold;border:0;border-radius:12px;background:#1f7a3a;color:#fff}#cQb #cQx{background:#e3eaf2;color:#16324f}
 .ltr{direction:ltr;unicode-bidi:isolate}
 </style></head><body>
 <header id="hd" class="hide"><div class="hr"><b id="who">📷 קליטת תוויות</b><span id="cnt"></span><button id="bOut">יציאה</button></div></header>
@@ -77,7 +81,7 @@ details{margin-top:8px;font-size:13px;color:#5b6b7b}pre{white-space:pre-wrap;dir
 </main>
 <div class="msg" id="msg"></div>
 <div id="nf" class="hide"><div class="box"><div style="font-size:40px">⛔</div><div style="font-size:20px;font-weight:bold">ברקוד לא נמצא בקטלוג</div><div class="ltr" id="nfBc" style="font-size:24px;margin:8px 0"></div><div>רוצה לקלוט אותו?</div><button class="big or" id="nfYes">📷 קלוט עכשיו (צלם תווית)</button><button class="big sec" id="nfNo">סגור – ממשיכים לסרוק (Enter)</button></div></div>
-<div id="cam" class="hide"><div class="top"><button id="cPrev">›</button><b id="cSz"></b><button id="cNext">‹</button><button id="cX">✕</button></div><div style="position:relative;flex:1;display:flex;min-height:0"><video id="cv" playsinline muted></video><div class="aim"></div><div class="ok" id="cOk"></div><button id="cGo" class="hide">📷 לברקוד הבא</button></div><div class="bot"><input id="cBc" inputmode="numeric" placeholder="או הקלד ברקוד ⏎"><span id="cCnt"></span></div></div>
+<div id="cam" class="hide"><div class="top"><button id="cPrev">›</button><b id="cSz"></b><button id="cNext">‹</button><button id="cX">✕</button></div><div style="position:relative;flex:1;display:flex;min-height:0"><video id="cv" playsinline muted></video><div class="aim"></div><div class="ok" id="cOk"></div><div id="cGoR" class="hide"><button id="cGo" type="button">📷 לברקוד הבא</button><button id="cQty" type="button">✏ הזן כמות</button></div><div id="cQb" class="hide"><div id="cQt"></div><input id="cQn" inputmode="numeric" autocomplete="off" maxlength="14"><div class="r"><button id="cQok" type="button">✔ עדכן</button><button id="cQx" type="button">ביטול</button></div></div></div><div class="bot"><input id="cBc" inputmode="numeric" placeholder="או הקלד ברקוד ⏎"><span id="cCnt"></span></div></div>
 <script>
 var DEF_S='AKfycbyH4nZS22Dk3fuAPAakokh0YSMmt7-KD7kCyzT8qaRRdD-1snN_zRwn5MUJiStTo_Ej';
 (function(){try{var q=new URLSearchParams(location.search).get('s');if(q&&/^AKfy[\w-]{20,}$/.test(q)){if(localStorage.getItem('lbl_srv')!==q)localStorage.removeItem('lbl_ses');localStorage.setItem('lbl_srv',q);history.replaceState(null,'',location.pathname)}}catch(e){}})();
@@ -197,11 +201,11 @@ function curSz(){return SR.free||SR.sizes[SR.cur]}
 function nextFree(from){for(var i=from+1;i<SR.sizes.length;i++)if(!szDone(SR.sizes[i]))return i;return -1}
 // אחרי כל ברקוד המצלמה נעצרת עד לחיצה על "לברקוד הבא" (30.12.2026) – אותה קופסה לא נספרת פעמיים
 var camP=false,camTok=0;
-function camPause(){if(!stream)return;camP=true;clearTimeout(camT);try{$('cv').pause()}catch(e){}$('cGo').classList.remove('hide')}
-function camGo(){if(!stream||!camP)return;camP=false;camTok++;lastRead='';lastN=0;$('cGo').classList.add('hide');$('cOk').textContent='';clearTimeout(camT);var p=$('cv').play();if(p&&p.catch)p.catch(function(){});camT=setTimeout(camLoop,150)}
+function camPause(){if(!stream)return;camP=true;clearTimeout(camT);try{$('cv').pause()}catch(e){}$('cQty').classList.toggle('hide',!(CAMCB&&SC&&SC.mode!=='view'));$('cGoR').classList.remove('hide')}
+function camGo(){if(!stream||!camP)return;camP=false;camTok++;lastRead='';lastN=0;$('cGoR').classList.add('hide');$('cQb').classList.add('hide');$('cOk').textContent='';clearTimeout(camT);var p=$('cv').play();if(p&&p.catch)p.catch(function(){});camT=setTimeout(camLoop,150)}
 var stream=null,camT=null,lastRead='',lastN=0,zxR=null;
 function camLabel(){if(CAMCB){$('cSz').textContent='🔫 סריקה רציפה';$('cCnt').textContent=SC?('✔ '+SC.hist.length):'';return}var z=curSz(),isEU=(SR.base.sys||'EU')==='EU';$('cSz').textContent=z?(z.disp+(isEU?'':'  (EU '+fmtEu(z.eu)+')')):'—';$('cCnt').textContent='✔ '+SR.rows.filter(function(r){return !r.saved}).length}
-async function camOpen(){camP=false;$('cGo').classList.add('hide');$('cam').classList.remove('hide');$('cOk').textContent='';$('cBc').value='';camLabel();
+async function camOpen(){camP=false;$('cGoR').classList.add('hide');$('cQb').classList.add('hide');$('cam').classList.remove('hide');$('cOk').textContent='';$('cBc').value='';camLabel();
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});var v=$('cv');v.srcObject=stream;await v.play()}catch(e){msg('אין גישה למצלמה – אפשר להקליד את הברקוד',1);$('cBc').focus();return}
  if(!('BarcodeDetector' in window)){try{await loadZx();var Z=window.ZXing,h=new Map();h.set(Z.DecodeHintType.TRY_HARDER,true);h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.EAN_8]);zxR=Z.MultiFormatOneDReader?new Z.MultiFormatOneDReader(h):new Z.MultiFormatReader();if(zxR.setHints)zxR.setHints(h);zxR._h=h}catch(e){}}
  camLoop()}
@@ -215,7 +219,7 @@ function gotCode(code){camPause();if(CAMCB){CAMCB(code);return}var z=curSz();if(
  $('cOk').style.color='#22c55e';$('cOk').textContent='✔ '+z.disp+' · '+code;
  if(SR.free){SR.free=null;setTimeout(camClose,700);return}
  var n=nextFree(SR.cur);if(n<0){setTimeout(camClose,700);return}SR.cur=n;setTimeout(camLabel,500)}
-function camClose(){clearTimeout(camT);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}camP=false;camTok++;$('cGo').classList.add('hide');$('cam').classList.add('hide');if(CAMCB){CAMCB=null;['cPrev','cNext'].forEach(function(i){$(i).classList.remove('hide')});scFocus();return}if(SR)renderSeries()}
+function camClose(){clearTimeout(camT);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}camP=false;camTok++;$('cGoR').classList.add('hide');$('cQb').classList.add('hide');$('cam').classList.add('hide');if(CAMCB){CAMCB=null;['cPrev','cNext'].forEach(function(i){$(i).classList.remove('hide')});scFocus();return}if(SR)renderSeries()}
 $('cX').onclick=camClose;$('cGo').onclick=camGo;
 $('cNext').onclick=function(){if(!SR||SR.free)return;var n=SR.cur+1;if(n<SR.sizes.length){SR.cur=n;camLabel()}};
 $('cPrev').onclick=function(){if(!SR||SR.free)return;var n=SR.cur-1;if(n>=0){SR.cur=n;camLabel()}};
@@ -290,9 +294,24 @@ function renderScan(){var keep=$('scIn')?$('scIn').value:'';var m=S.me||{},st=m.
  if(keep)$('scIn').value=keep;if(SC.last)showRes(SC.last);scFocus()}
 function scFocus(){if(SC&&$('scIn')&&$('nf').classList.contains('hide')&&$('cam').classList.contains('hide')){var ae=document.activeElement;if(ae&&ae.id&&/^(scLoc|scFlt)$/.test(ae.id))return;$('scIn').focus();if(SCBUF){$('scIn').value=SCBUF+$('scIn').value;SCBUF=''}}}
 // הברקוד מוצג מיד; כשהשרת עונה – הפריט והכמות (אם עוד לא עברו לברקוד הבא)
-function camScan(c){try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}var tk=++camTok,n=SC.hist.length;$('cOk').style.color='#22c55e';$('cOk').textContent='⏳ '+c;scQueue(c);
- SCQ.then(function(){if(!SC||!CAMCB)return;camLabel();if(tk!==camTok)return;var h=SC.hist.length>n?SC.hist[0]:null,ok=h&&h.found&&(SC.mode==='view'||h.mv);
-  $('cOk').style.color=ok?'#22c55e':'#f59e0b';$('cOk').textContent=!h?'⚠ לא נקלט – נסה שוב':!h.found?'⛔ לא בקטלוג\n'+c:'✔ '+h.label+(h.mv?'\n'+(h.mv.d>0?'➕ נוסף':'➖ ירד')+' באיתור '+h.mv.loc+' → '+h.mv.qty:SC.mode==='view'?'':'\n⚠ לא נרשם במלאי')})}
+var CS=null,QMAX=300;
+function camScan(c){var cs=CS={code:c,h:null,sg:SC.mode==='sub'?-1:1};try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}var tk=++camTok,n=SC.hist.length;$('cOk').style.color='#22c55e';$('cOk').textContent='⏳ '+c;scQueue(c);
+ SCQ.then(function(){if(!SC||!CAMCB)return;camLabel();var h=SC.hist.length>n?SC.hist[0]:null;cs.h=h;if(tk!==camTok)return;var ok=h&&h.found&&(SC.mode==='view'||h.mv);
+  $('cOk').style.color=ok?'#22c55e':'#f59e0b';$('cOk').textContent=!h?'⚠ לא נקלט – נסה שוב':!h.found?'⛔ לא בקטלוג\n'+c:'✔ '+h.label+(h.mv?'\n'+mvTxt(h.mv):SC.mode==='view'?'':'\n⚠ לא נרשם במלאי')})}
+// ---------- כמות לברקוד שנסרק (30.12.2026): המספר = סה"כ יחידות לסריקה הזו, כולל זו שכבר נרשמה ----------
+function qtyOpen(){$('cQt').textContent='כמה יחידות בסך הכול? (כולל זו שנסרקה)';$('cQn').value='';$('cQn').placeholder=String(qtyNow());$('cQb').classList.remove('hide');$('cGoR').classList.add('hide');$('cQn').focus()}
+function qtyClose(){$('cQb').classList.add('hide');$('cQn').blur();if(stream)$('cGoR').classList.remove('hide')}
+function qtyOk(){var v=$('cQn').value.replace(/\s/g,''),n=Number(v);if(!/^\d{1,4}$/.test(v)||n<1||n>QMAX){$('cQn').value='';$('cQt').textContent='⚠ מספר שלם מ-1 עד '+QMAX;return}
+ if(n>50&&!confirm('לעדכן ל-'+n+' יחידות?'))return;qtyClose();camQty(n)}
+$('cQty').onclick=qtyOpen;$('cQx').onclick=qtyClose;$('cQok').onclick=qtyOk;$('cQn').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();e.stopPropagation();qtyOk()}};
+function qtyNow(){return CS&&CS.h&&CS.h.mv?Math.abs(CS.h.mv.d):1}
+function mvTxt(m){var a=Math.abs(m.d);return (m.d>0?'➕ '+(a>1?'נוספו '+a:'נוסף'):'➖ '+(a>1?'ירדו '+a:'ירד'))+' באיתור '+m.loc+' → '+m.qty}
+// השרת מקבל עד 50 בפעולה – מחלקים. h.mv.d מתעדכן אחרי כל חלק, כך שגם תקלה באמצע מוצגת נכון
+async function moveN(h,diff){while(diff){var s=Math.max(-50,Math.min(50,diff)),r=await run('lbl_move',[S.ses,h.mv.bc,h.mv.loc,s]);h.mv.d+=s;h.mv.qty=r.qty;diff-=s}}
+function camQty(n){var cs=CS;if(!cs)return;var tk=++camTok,say=function(t,c){if(CAMCB&&tk===camTok){$('cOk').style.color=c;$('cOk').textContent=t}else if(c!=='#22c55e')msg(t,1)};say('⏳ מעדכן ל-'+n+' יחידות…','#22c55e');
+ SCQ=SCQ.then(async function(){var h=cs.h;if(!h||!h.mv||h.undone){beepBad();say('⚠ הסריקה לא נרשמה – הכמות לא עודכנה','#f59e0b');return}
+  try{await moveN(h,n*cs.sg-h.mv.d);beepMove(cs.sg);say('✔ '+h.label+'\n'+mvTxt(h.mv),'#22c55e')}catch(e){if(sesErr(e)){camClose();return}beepBad();say('⚠ העדכון נעצר: '+e.message+'\nנרשמו '+Math.abs(h.mv.d)+' מתוך '+n,'#f59e0b')}
+  if(SC){SC.model=null;renderScan()}}).catch(function(){})}
 function scQueue(code){if(!$('nf').classList.contains('hide')){closeNf()}SCQ=SCQ.then(function(){return scOne(code)}).catch(function(){})}
 function nowT(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)}
 async function scOne(code){if(!SC)return;var r=SC.cache[code];
@@ -310,7 +329,7 @@ function showRes(r){var el=$('scRes');if(!el)return;
  var it=r.item,isEU=(it.sys||'EU')==='EU';
  el.innerHTML='<div class="res ok"><div>'+esc(it.brand)+'</div><div class="big2">'+esc(it.model)+'</div><div class="big2 ltr">'+szL(it,true)+(isEU||it.eu===''||it.eu==null?'':' <small>(EU '+fmtEu(it.eu)+')</small>')+'</div>'+
   '<div class="ltr" style="font-size:14px">'+esc(it.style)+' · '+esc(it.barcode)+'</div>'+(it.price!==''&&it.price!=null?'<div>₪ '+esc(it.price)+'</div>':'')+(it.pending?'<div style="color:#b45309">ממתין לאישור</div>':'')+
-  (r.mv?'<div class="mv '+(r.mv.d>0?'p':'m')+'">'+(r.mv.d>0?'➕ נוסף':'➖ ירד')+' באיתור '+esc(r.mv.loc)+' → עכשיו '+r.mv.qty+'</div>':'')+
+  (r.mv?'<div class="mv '+(r.mv.d>0?'p':'m')+'">'+esc(mvTxt(r.mv).replace('→','→ עכשיו'))+'</div>':'')+
   '<div class="row"><button class="big sec" id="rSz">📏 מידות הדגם</button>'+(S.me&&S.me.stockOn?'<button class="big sec" id="rSt">📦 מלאי</button>':'')+'</div></div>';
  $('rSz').onclick=function(){loadModel(it.key,false)};if($('rSt'))$('rSt').onclick=function(){loadModel(it.key,true)};
  if(SC.model&&SC.model.key===it.key)renderModel()}
@@ -339,7 +358,7 @@ var INTAKE=null;
 function intakeBc(bc){INTAKE=bc;$('fCam').value='';$('fCam').click()}
 async function handleIntake(file,bc){var w=$('work');SC=null;w.innerHTML='<div class="card"><img id="pv"><div class="prog" id="pg"><span class="spin"></span> קורא את התווית…</div></div>';
  try{var c=await toCanvas(file,1600);$('pv').src=c.toDataURL('image/jpeg',.6);await readLabel(c.toDataURL('image/jpeg',.85),[bc]);if(cur&&!cur.barcode&&$('fBc'))$('fBc').value=bc}catch(e){if(!sesErr(e))w.innerHTML='<div class="ban y">'+esc(e.message)+'</div>'}}
-async function undoMove(h){if(!h||!h.mv||h.undone)return;try{var r=await run('lbl_move',[S.ses,h.mv.bc,h.mv.loc,-h.mv.d]);h.undone=true;msg('↶ בוטל – איתור '+r.loc+' עכשיו '+r.qty);if(SC.last&&SC.last.mv===h.mv)SC.last.mv=null;SC.model=null;renderScan()}catch(e){if(!sesErr(e))msg(e.message,1)}}
+async function undoMove(h){if(!h||!h.mv||h.undone||h.busy)return;h.busy=true;var d0=h.mv.d;try{await moveN(h,-d0);h.mv.d=d0;h.undone=true;msg('↶ בוטל – איתור '+h.mv.loc+' עכשיו '+h.mv.qty);if(SC.last&&SC.last.mv===h.mv)SC.last.mv=null;SC.model=null;renderScan()}catch(e){if(!sesErr(e))msg(e.message+(h.mv.d!==d0?' · נשארו לביטול '+Math.abs(h.mv.d):''),1);if(SC)renderScan()}h.busy=false}
 $('bScan').onclick=openScan;
 if(S.ses)startMain();else startLogin();
 </script>

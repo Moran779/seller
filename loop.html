@@ -42,7 +42,12 @@ select,input{font:inherit;font-size:17px;width:100%;padding:10px 12px;border:1px
 #cam .top b{flex:1;text-align:center;font-size:20px}
 #cam .top button{font:inherit;font-size:20px;min-width:52px;min-height:52px;border-radius:12px;border:0;background:#fff2;color:#fff}
 #cam .aim{position:absolute;left:8%;right:8%;top:42%;height:16%;border:3px solid #22c55e;border-radius:12px;pointer-events:none}
-#cam .ok{position:absolute;top:28%;left:0;right:0;text-align:center;font-size:24px;font-weight:bold;color:#22c55e;text-shadow:0 0 8px #000;pointer-events:none}
+#cam .ok{position:absolute;top:28%;left:0;right:0;text-align:center;font-size:24px;font-weight:bold;color:#22c55e;text-shadow:0 0 8px #000;pointer-events:none;white-space:pre-line;padding:0 10px}
+#cGoR{position:absolute;left:4%;right:4%;bottom:18px;display:flex;gap:10px}
+#cGoR button{min-height:76px;font:inherit;font-size:22px;font-weight:bold;border:0;border-radius:16px;background:#1f7a3a;color:#fff;box-shadow:0 2px 12px #000a;flex:1.6}#cGoR #cQty{flex:1;background:#24486e}
+#cQb{position:absolute;left:4%;right:4%;top:12px;background:#fff;color:#16324f;border-radius:16px;padding:12px;box-shadow:0 2px 12px #000a;text-align:center;font-weight:bold}
+#cQb input{font:inherit;font-size:32px;text-align:center;direction:ltr;width:100%;padding:8px;margin:8px 0;border:2px solid #24486e;border-radius:12px;background:#fff;color:#16324f}
+#cQb .r{display:flex;gap:8px}#cQb button{flex:1;min-height:56px;font:inherit;font-size:19px;font-weight:bold;border:0;border-radius:12px;background:#1f7a3a;color:#fff}#cQb #cQx{background:#e3eaf2;color:#16324f}
 </style></head><body>
 <header id="hd" class="hide"><div class="hr"><b id="who">📲 קליטה רציפה למחשב</b><span id="net"></span><button id="bOut">יציאה</button></div></header>
 <section id="login" class="hide"><h2 style="margin:4px 0">📲 קליטה רציפה למחשב</h2><p style="margin:4px 0">בחר את שמך והקלד את הקוד האישי:</p>
@@ -81,7 +86,7 @@ select,input{font:inherit;font-size:17px;width:100%;padding:10px 12px;border:1px
  <div id="nfFixBox" class="hide"><input id="nfFixIn" class="ltr scin" inputmode="numeric" autocomplete="off" placeholder="הברקוד הנכון" style="margin-top:8px"><button class="big bl" id="nfFixOk" type="button">✔ אישור</button></div>
  <div id="nfQ" class="q2 hide"></div>
 </div></div>
-<div id="cam" class="hide"><div class="top"><b id="cLbl">📷 סריקה רציפה</b><button id="cX">✕</button></div><div style="position:relative;flex:1;display:flex;min-height:0"><video id="cv" playsinline muted></video><div class="aim"></div><div class="ok" id="cOk"></div></div></div>
+<div id="cam" class="hide"><div class="top"><b id="cLbl">📷 סריקה רציפה</b><button id="cX">✕</button></div><div style="position:relative;flex:1;display:flex;min-height:0"><video id="cv" playsinline muted></video><div class="aim"></div><div class="ok" id="cOk"></div><div id="cGoR" class="hide"><button id="cGo" type="button">📷 לברקוד הבא</button><button id="cQty" type="button">✏ הזן כמות</button></div><div id="cQb" class="hide"><div id="cQt"></div><input id="cQn" inputmode="numeric" autocomplete="off" maxlength="14"><div class="r"><button id="cQok" type="button">✔ עדכן</button><button id="cQx" type="button">ביטול</button></div></div></div></div>
 <script>
 var DEF_S='AKfycbyH4nZS22Dk3fuAPAakokh0YSMmt7-KD7kCyzT8qaRRdD-1snN_zRwn5MUJiStTo_Ej';
 (function(){try{var q=new URLSearchParams(location.search).get('s');if(q&&/^AKfy[\w-]{20,}$/.test(q)){if(localStorage.getItem('lbl_srv')!==q)localStorage.removeItem('lbl_ses');localStorage.setItem('lbl_srv',q)}}catch(e){}})();
@@ -241,19 +246,38 @@ $('fLbl').onchange=function(){var f=this.files&&this.files[0],p=PHOTO;PHOTO=null
  .then(function(x){r.label=x.label;r.st='תווית';if(x.photo)r.photo=x.photo;JK[code]={st:'תווית',label:x.label,id:id,loc:loc};beepJob();msg((x.sure?'✔ ':'⚠ ')+x.label+(x.sure?'':' – יושלם במחשב'))})
  .catch(function(e){if(sesErr(e))return;r.st='⚠ הפענוח נכשל: '+e.message;msg(e.message,1)}).then(function(){r.busy='';render()})};
 // ---------- מצלמה (סריקה רציפה) ----------
-var stream=null,camT=null,det=null,zxR=null,lastRead='',lastN=0,camLast={c:'',t:0},camPaused=false;
+var stream=null,camT=null,det=null,zxR=null,lastRead='',lastN=0,camPaused=false,camHold=false,CS=null,QMAX=200;
+// אחרי כל ברקוד שנקלט המצלמה נעצרת עד "לברקוד הבא" (30.12.2026)
+function camStop1(){camHold=true;clearTimeout(camT);try{$('cv').pause()}catch(e){}$('cQty').classList.toggle('hide',!!(J&&J.exist==='check'&&look(CS.code)));$('cGoR').classList.remove('hide')}
+function camGo(){if(!stream||!camHold)return;camHold=false;CS=null;lastRead='';lastN=0;$('cGoR').classList.add('hide');$('cQb').classList.add('hide');$('cOk').textContent='';var p=$('cv').play();if(p&&p.catch)p.catch(function(){});clearTimeout(camT);camT=setTimeout(camLoop,150)}
+$('cGo').onclick=camGo;
+// ---------- כמות לברקוד שנסרק (30.12.2026): המספר = סה"כ יחידות לסריקה הזו, כולל זו שכבר נרשמה ----------
+function qtyOpen(){$('cQt').textContent='כמה יחידות בסך הכול? (כולל זו שנסרקה)';$('cQn').value='';$('cQn').placeholder=String(qtyNow());$('cQb').classList.remove('hide');$('cGoR').classList.add('hide');$('cQn').focus()}
+function qtyClose(){$('cQb').classList.add('hide');$('cQn').blur();if(stream)$('cGoR').classList.remove('hide')}
+function qtyOk(){var v=$('cQn').value.replace(/\s/g,''),n=Number(v);if(!/^\d{1,4}$/.test(v)||n<1||n>QMAX){$('cQn').value='';$('cQt').textContent='⚠ מספר שלם מ-1 עד '+QMAX;return}
+ if(n>50&&!confirm('לעדכן ל-'+n+' יחידות?'))return;qtyClose();camQty(n)}
+$('cQty').onclick=qtyOpen;$('cQx').onclick=qtyClose;$('cQok').onclick=qtyOk;$('cQn').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();e.stopPropagation();qtyOk()}};
+function qtyNow(){return CS?CS.n:1}
+// כל יחידה = סריקה נפרדת עם מזהה משלה (כמו ירי נוסף באקדח)
+function camQty(n){var c=CS;if(!c)return;if(n<c.n){beepBad();$('cOk').style.color='#f59e0b';$('cOk').textContent='⚠ כבר נרשמו '+c.n+' – הקטנת כמות עושים במחשב';return}
+ var bc=look(c.code)||c.code,r=LBY[key(bc,c.loc)],w=JK[bc]&&JK[bc].label==='⏳'?1:0,t=Date.now();if(!r){beepBad();$('cOk').style.color='#f59e0b';$('cOk').textContent='⚠ השורה נמחקה – סרוק שוב';return}
+ for(var i=c.n;i<n;i++){var id='S'+t+'9'+String(i).padStart(4,'0');r.ids[id]=1;r.n++;OUT.push(look(c.code)?{id:id,bc:bc,loc:c.loc}:{id:id,bc:bc,loc:c.loc,w:w})}
+ c.n=n;ls('sj_out',OUT);render();flushSoon();beepOk();camSay(c,r)}
+function camSay(c,r){$('cOk').style.color='#22c55e';$('cOk').textContent='✔ '+(r&&r.label||c.code)+(J&&J.exist==='check'&&look(c.code)?'\nקיים בקטלוג':'\n×'+c.n+(c.loc?' באיתור '+c.loc:'')+(r&&r.n!==c.n?' · סה"כ '+r.n:''))}
 function loadZx(){return window.ZXing?Promise.resolve():new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=ok;s.onerror=function(){no(new Error('zx'))};document.head.appendChild(s)})}
-$('bCam').onclick=async function(){$('cam').classList.remove('hide');$('cOk').textContent='';
+$('bCam').onclick=async function(){camHold=false;$('cGoR').classList.add('hide');$('cQb').classList.add('hide');$('cam').classList.remove('hide');$('cOk').textContent='';
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});var v=$('cv');v.srcObject=stream;await v.play()}catch(e){msg('אין גישה למצלמה',1);camClose();return}
  if(!('BarcodeDetector' in window)){try{await loadZx();var Z=window.ZXing,h=new Map();h.set(Z.DecodeHintType.TRY_HARDER,true);h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.EAN_8]);zxR=Z.MultiFormatOneDReader?new Z.MultiFormatOneDReader(h):new Z.MultiFormatReader();if(zxR.setHints)zxR.setHints(h);zxR._h=h}catch(e){}}
  camLoop()};
-async function camLoop(){if(!stream)return;var v=$('cv'),code='';
+async function camLoop(){if(!stream||camHold)return;var v=$('cv'),code='';
  if(!camPaused)try{if(v.videoWidth){if('BarcodeDetector' in window){det=det||new BarcodeDetector({formats:['ean_13','upc_a','ean_8']});(await det.detect(v)).forEach(function(r){if(!code&&ck(r.rawValue))code=r.rawValue})}
   else if(zxR){var c=document.createElement('canvas'),W=v.videoWidth,H=v.videoHeight;c.width=W;c.height=Math.round(H*.4);c.getContext('2d').drawImage(v,0,H*.3,W,H*.4,0,0,W,c.height);var Z=window.ZXing;try{var t=zxR.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c))),zxR._h).getText();if(ck(t)){if(t===lastRead)lastN++;else{lastRead=t;lastN=1}if(lastN>=2)code=t}}catch(e){}}}}catch(e){}
- if(code&&!(code===camLast.c&&Date.now()-camLast.t<2500)){camLast={c:code,t:Date.now()};var known=!!(look(code)||JK[code]);$('cOk').style.color=known?'#22c55e':'#f87171';$('cOk').textContent=(known?'✔ ':'⛔ ')+code;if(!known){camClose()}scan(code)}
- camT=setTimeout(camLoop,code?700:150)}
+ if(!stream||camHold)return;
+ if(code&&!camPaused){var known=!!(look(code)||JK[code]);if(!known){$('cOk').style.color='#f87171';$('cOk').textContent='⛔ '+code;camClose();scan(code);return}
+  try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}var c1=CS={code:code,loc:LOC&&LOC.loc||'',n:1};camStop1();scan(code);camSay(c1,LBY[key(look(code)||code,c1.loc)]);return}
+ camT=setTimeout(camLoop,150)}
 function camPause(p){camPaused=p}
-function camClose(){clearTimeout(camT);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('cam').classList.add('hide');setTimeout(scFocus,0)}
+function camClose(){clearTimeout(camT);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}camHold=false;CS=null;$('cGoR').classList.add('hide');$('cQb').classList.add('hide');$('cam').classList.add('hide');setTimeout(scFocus,0)}
 $('cX').onclick=camClose;
 if(S.ses)startMain();else startLogin();
 </script>
