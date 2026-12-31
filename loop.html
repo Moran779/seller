@@ -62,8 +62,8 @@ select,input{font:inherit;font-size:17px;width:100%;padding:10px 12px;border:1px
   <div id="codeBox" class="hide"><div class="lb">קוד מדף batch במחשב (6 ספרות)</div><div class="row"><input id="jCode" class="ltr" inputmode="numeric" maxlength="6" placeholder="123456"><button class="big bl" id="bJoin" style="flex:.6;margin-top:0">התחבר</button></div></div>
  </div>
  <div class="card hide" id="locC">
-  <div class="lb">איתור – הקלד מספר ⏎</div>
-  <div class="row"><input id="loc" class="ltr scin" inputmode="numeric" autocomplete="off" placeholder="מספר איתור"><button class="big sec hide" id="bNoLoc" style="flex:.6;margin-top:0">בלי איתור</button></div>
+  <div class="lb">איתור – הקלד מספר ולחץ "✔ אישור" (או ⏎)</div>
+  <div class="row"><input id="loc" class="ltr scin" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="מספר איתור"><button class="big" id="bLocOk" type="button" style="flex:.6;margin-top:0">✔ אישור</button><button class="big sec hide" id="bNoLoc" style="flex:.6;margin-top:0">בלי איתור</button></div>
   <div id="locB"></div>
   <div class="lb">מותג (לא חובה – עוזר לפענוח תווית של פריט חדש)</div>
   <select id="brand"><option value="">🔎 לא יודע – זיהוי אוטומטי</option></select>
@@ -140,8 +140,13 @@ $('bJoin').onclick=function(){var c=$('jCode').value.replace(/\D/g,'');if(c.leng
 $('jCode').onkeydown=function(e){if(e.key==='Enter')$('bJoin').click()};
 $('brand').onchange=function(){ls('sj_brand',$('brand').value)};
 // ---------- איתור ----------
-$('loc').onkeydown=function(e){if(e.key!=='Enter')return;e.preventDefault();var v=$('loc').value.replace(/\D/g,'');if(!v)return;$('locB').innerHTML='<div class="ban b"><span class="spin"></span> בודק איתור '+esc(v)+'…</div>';
- run('lbl_sj_loc',[S.ses,v]).then(function(r){locOk(r);beepOk()}).catch(function(e){if(sesErr(e))return;beepBad();$('locB').innerHTML='<div class="ban r">✖ '+esc(e.message)+'</div>';$('loc').select()})};
+// כפתור אישור: במקלדת של הטלפון המקש ⏎ לא תמיד מגיע לדף (31.12.2026)
+var LOCB=false;
+$('loc').onkeydown=function(e){if(e.key!=='Enter'&&e.keyCode!==13)return;e.preventDefault();locGo()};
+$('bLocOk').onclick=function(){locGo()};
+function locBusy(b){LOCB=b;$('bLocOk').disabled=b}
+function locGo(){if(LOCB)return;var v=$('loc').value.replace(/\D/g,'');if(!v){beepBad();$('locB').innerHTML='<div class="ban y">הקלד מספר איתור</div>';$('loc').focus();return}locBusy(true);$('locB').innerHTML='<div class="ban b"><span class="spin"></span> בודק איתור '+esc(v)+'…</div>';
+ run('lbl_sj_loc',[S.ses,v]).then(function(r){locBusy(false);locOk(r);beepOk()}).catch(function(e){locBusy(false);if(sesErr(e))return;beepBad();$('locB').innerHTML='<div class="ban r">✖ '+esc(e.message)+'</div>';$('loc').select()})}
 $('bNoLoc').onclick=function(){locOk({loc:'',wh:'',desc:''})};
 function locOk(r){LOC=r;$('loc').value=r.loc||'';$('locB').innerHTML=r.loc?'<div class="ban g">✔ איתור <b class="ltr">'+esc(r.loc)+'</b>'+(r.wh?' · 🏬 '+esc(r.wh):'')+(r.desc?' · '+esc(r.desc):'')+(r.more?'<br><small>'+esc(r.more)+'</small>':'')+'</div>':'<div class="ban y">בלי איתור</div>';
  $('scC').classList.remove('hide');$('listC').classList.remove('hide');try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}render();$('loc').blur();$('scIn').focus()}
