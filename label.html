@@ -343,12 +343,15 @@ async function gunSet(g,n){var hs=g.hs.filter(function(h){return !h.undone}),bus
 $('gQok').onclick=gunOk;$('gQx').onclick=function(){gunClose();scFocus()};$('gQn').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();e.stopPropagation();gunOk()}};
 function scQueue(code){gunClose();if(!$('nf').classList.contains('hide')){closeNf()}SCQ=SCQ.then(function(){return scOne(code)}).catch(function(){})}
 function nowT(){var d=new Date();return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)}
-async function scOne(code){if(!SC)return;var r=SC.cache[code];
- if(!r){try{r=await run('lbl_lookup',[S.ses,code])}catch(e){if(!sesErr(e))msg(e.message,1);return}if(r.found)SC.cache[code]=r}
+// SC=null = נלחץ "סיום" (או קליטת תווית) לפני שהשרת ענה – 31.12.2026
+function scGone(code){if(SC)return false;beepBad();msg('⚠ יצאת מהסריקה לפני שהברקוד '+code+' טופל – לא נרשם במלאי. סרוק שוב',1);return true}
+async function scOne(code){if(scGone(code))return;var r=SC.cache[code];
+ if(!r){try{r=await run('lbl_lookup',[S.ses,code])}catch(e){if(!sesErr(e))msg(e.message,1);return}if(scGone(code))return;if(r.found)SC.cache[code]=r}
  var h={t:nowT(),code:code,found:r.found,label:r.found?[r.item.brand,r.item.model,r.item.disp||r.item.raw||'ללא מידה'].join(' · '):''};
  if(!r.found){GR=null;beepBad();SC.hist.unshift(h);if(SC.nf.indexOf(code)<0)SC.nf.unshift(code);SC.last=r;renderScan();openNf(code);return}
  if(SC.mode!=='view'){var d=SC.mode==='add'?1:-1;if(!SC.loc){beepBad();msg('בחר איתור לפני הסריקה',1);GR=null;SC.hist.unshift(h);SC.last=r;renderScan();return}
   try{var mv=await run('lbl_move',[S.ses,r.item.barcode,SC.loc,d]);h.mv={d:d,loc:mv.loc,qty:mv.qty,bc:mv.barcode};r.mv=h.mv;beepMove(d);
+   if(!SC){msg('✔ נרשם במלאי: '+h.label+' · '+mvTxt(h.mv));return}
    if(SC.model&&SC.model.key===r.item.key)SC.model=null}catch(e){if(sesErr(e))return;beepBad();msg(e.message,1);r.mv=null}}
  else{beepOk();r.mv=null}
  if(!SC)return;gunHit(h);SC.hist.unshift(h);SC.last=r;renderScan()}
@@ -387,7 +390,7 @@ var INTAKE=null;
 function intakeBc(bc){INTAKE=bc;$('fCam').value='';$('fCam').click()}
 async function handleIntake(file,bc){GR=null;gunClose();var w=$('work');SC=null;w.innerHTML='<div class="card"><img id="pv"><div class="prog" id="pg"><span class="spin"></span> קורא את התווית…</div></div>';
  try{var c=await toCanvas(file,1600);$('pv').src=c.toDataURL('image/jpeg',.6);await readLabel(c.toDataURL('image/jpeg',.85),[bc]);if(cur&&!cur.barcode&&$('fBc'))$('fBc').value=bc}catch(e){if(!sesErr(e))w.innerHTML='<div class="ban y">'+esc(e.message)+'</div>'}}
-async function undoMove(h){if(!h||!h.mv||h.undone||h.busy)return;h.busy=true;var d0=h.mv.d;try{await moveN(h,-d0);h.mv.d=d0;h.undone=true;msg('↶ בוטל – איתור '+h.mv.loc+' עכשיו '+h.mv.qty);if(SC.last&&SC.last.mv===h.mv)SC.last.mv=null;SC.model=null;renderScan()}catch(e){if(!sesErr(e))msg(e.message+(h.mv.d!==d0?' · נשארו לביטול '+Math.abs(h.mv.d):''),1);if(SC)renderScan()}h.busy=false}
+async function undoMove(h){if(!h||!h.mv||h.undone||h.busy)return;h.busy=true;var d0=h.mv.d;try{await moveN(h,-d0);h.mv.d=d0;h.undone=true;msg('↶ בוטל – איתור '+h.mv.loc+' עכשיו '+h.mv.qty);if(!SC){h.busy=false;return}if(SC.last&&SC.last.mv===h.mv)SC.last.mv=null;SC.model=null;renderScan()}catch(e){if(!sesErr(e))msg(e.message+(h.mv.d!==d0?' · נשארו לביטול '+Math.abs(h.mv.d):''),1);if(SC)renderScan()}h.busy=false}
 $('bScan').onclick=openScan;
 if(S.ses)startMain();else startLogin();
 </script>
