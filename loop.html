@@ -101,7 +101,11 @@ try{if(location.search)history.replaceState(null,'',location.pathname)}catch(e){
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
-var tm;function msg(t,e){var m=$('msg');m.textContent=t;m.className='msg'+(e?' e':'');m.style.display='block';clearTimeout(tm);tm=setTimeout(function(){m.style.display='none'},e?6000:3000)}
+// המקלדת של הטלפון מכסה את תחתית הדף – כשהיא פתוחה ההודעה בראש החלק הנראה (31.12.2026)
+var VV=window.visualViewport;
+function msgPos(){var m=$('msg'),kb=!!VV&&window.innerHeight-VV.height*(VV.scale||1)>120;m.style.top=kb?(VV.offsetTop+8)+'px':'';m.style.bottom=kb?'auto':''}
+if(VV)['resize','scroll'].forEach(function(e){VV.addEventListener(e,msgPos)});
+var tm;function msg(t,e){var m=$('msg');m.textContent=t;m.className='msg'+(e?' e':'');m.style.display='block';msgPos();clearTimeout(tm);tm=setTimeout(function(){m.style.display='none'},e?6000:3000)}
 function run(action,args){return fetch(API,{method:'POST',body:JSON.stringify({action:action,args:args})}).then(function(r){return r.json()}).then(function(r){if(!r||!r.ok)throw new Error(r&&r.error||'שגיאה מהשרת');if(r.data&&r.data.ok===false){var e=new Error(r.data.error||'שגיאה');e.data=r.data;throw e}return r.data},function(e){if(e&&e.data)throw e;var x=new Error(e&&e.message&&!/fetch/i.test(e.message)?e.message:'אין חיבור לשרת – בדוק אינטרנט ונסה שוב');x.net=true;throw x})}
 var S={ses:ls('lbl_ses'),user:ls('lbl_user')};
 function show(id){['login','main'].forEach(function(x){$(x).classList.toggle('hide',x!==id)});$('hd').classList.toggle('hide',id!=='main')}
