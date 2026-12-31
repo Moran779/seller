@@ -369,8 +369,9 @@ $('cpB').onchange=function(e){var t=e.target;if(t.dataset.cf)CP.no[t.dataset.cf]
 $('cpNo').onclick=function(){$('cp').classList.add('hide');render()};
 $('cpOk').onclick=function(){var s=CP.x,ks=cpFields().map(function(c){return c[0]}).filter(function(k){return !CP.no[k]}),snap=[],sized=!!(sv0(s.f.raw)||sv0(s.f.eu));
  CP.t.forEach(function(x){if(CP.off.indexOf(x)>=0||ROWS.indexOf(x)<0)return;var o={x:x,f:{},st:x.st,why:(x.why||[]).slice(),pick:x.pick,needSz:x.needSz,cpyBc:x.cpyBc,set:{}};
-  ks.forEach(function(k){var v=cpVal(x,k,sv0(s.f[k]));if(v===null){addWhy(x,'שיטת המידה שונה מהמקור ('+s.f.sys+') – בדוק');return}o.f[k]=x.f[k];o.set[k]=v;x.f[k]=v});
+  ks.forEach(function(k){var v=cpVal(x,k,sv0(s.f[k]));if(v===null){o.sd=1;return}o.f[k]=x.f[k];o.set[k]=v;x.f[k]=v});
   if(x.st==='fail'||x.st==='wait'||x.st==='nolabel'){if(cpHas(x)){x.st='warn';x.pick=false;x.why=[]}}
+  if(o.sd)addWhy(x,'שיטת המידה שונה מהמקור ('+s.f.sys+') – בדוק');
   if(sized)x.needSz=true;if(x.euA&&sv0(x.f.eu)===x.euA&&sv0(x.f.sys)!=='EU'){o.f.eu=x.f.eu;euClr(x);o.set.eu=''}x.cpyBc=s.bc||'';addWhy(x,'פרטי הדגם הועתקו מ-'+(s.bc||'שורה '+(ROWS.indexOf(s)+1)));if(szMiss(x))addWhy(x,NOSZ);o.st2=x.st;snap.push(o)});euFill(snap.map(function(o){return o.x}),snap);
  CP=null;$('cp').classList.add('hide');render();undoBar('','פרטי הדגם הוחלו על '+(snap.length===1?'שורה אחת':snap.length+' שורות'));
  UNDOF=function(){var n=0,sk=0;snap.forEach(function(o){var x=o.x;if(ROWS.indexOf(x)<0||x.st!==o.st2){sk++;return}Object.keys(o.set).forEach(function(k){if(sv0(x.f[k])===o.set[k])x.f[k]=o.f[k]});x.st=o.st;x.why=o.why;x.pick=o.pick;x.needSz=o.needSz;x.cpyBc=o.cpyBc;n++});render();msg('↶ בוטל ב-'+n+' שורות'+(sk?' · '+sk+' השתנו מאז ולא הוחזרו':''))}};

@@ -259,7 +259,7 @@ $('nfLblG').onclick=function(){pick({kind:'nflbl'},true)};
 // ---------- בלי תווית (31.12.2026): "אצלם אחר כך" עם מידה, ו"אותו דגם, מידה אחרת" ----------
 function szTxt(v){v=String(v||'').toUpperCase().replace(',','.').replace(/½/g,'.5').replace(/\s+/g,' ').trim();return /^[0-9A-Z][0-9A-Z .\/-]{0,9}$/.test(v)&&!/\d{4}/.test(v)?v:''}
 $('nfSys').onchange=function(){ls('sj_sys',$('nfSys').value)};
-function nfSave(p,label,st){var m=MODAL,loc=LOC.loc||'',id=nid(),r=touch(m.code,loc,label,st,id);JK[m.code]={st:st,label:label,id:id,loc:loc};r.busy='שומר…';render();p.id=id;p.bc=m.code;p.loc=loc;p.prod=m.prod;closeNf();
+function nfSave(p,label,st){GS=null;var m=MODAL,loc=LOC.loc||'',id=nid(),r=touch(m.code,loc,label,st,id);JK[m.code]={st:st,label:label,id:id,loc:loc};r.busy='שומר…';render();p.id=id;p.bc=m.code;p.loc=loc;p.prod=m.prod;closeNf();
  run('lbl_sj_unknown',[S.ses,J.job,p]).then(function(x){r.busy='';if(x.photo)r.photo=x.photo;if(x.label){r.label=x.label;if(JK[m.code])JK[m.code].label=x.label}if(p.act==='same')beepJob();render()}).catch(function(e){r.busy='';r.st='⚠ לא נשמר: '+e.message;render();sesErr(e)})}
 $('nfLater').onclick=function(){var v=$('nfSz').value.trim(),z=szTxt(v);if(v&&!z)return msg('מידה לא תקינה – למשל 42, 8.5 או XL',1);nfSave({act:'later',brand:$('nfBrand').value,raw:z,sys:$('nfSys').value},z?'חסרה תווית · מידה '+z:'חסרה תווית','חסרה תווית')};
 var NFSRC=[],NFM=null,NFN=0;
@@ -310,7 +310,7 @@ $('fPrd').onchange=function(){var f=this.files&&this.files[0],p=PHOTO;PHOTO=null
 $('fLbl').onchange=function(){var f=this.files&&this.files[0],p=PHOTO;PHOTO=null;if(f&&p)lblPic(f,p)};
 function lblPic(f,p){
  var r,id,code,loc,brand,prod=null;
- if(p.kind==='nflbl'){if(!MODAL)return;code=MODAL.code;prod=MODAL.prod;loc=LOC.loc||'';id=nid();brand=$('nfBrand').value;r=touch(code,loc,'⏳ מפענח…','תווית',id);JK[code]={st:'תווית',label:'⏳',id:id,loc:loc};closeNf()}
+ if(p.kind==='nflbl'){if(!MODAL)return;GS=null;code=MODAL.code;prod=MODAL.prod;loc=LOC.loc||'';id=nid();brand=$('nfBrand').value;r=touch(code,loc,'⏳ מפענח…','תווית',id);JK[code]={st:'תווית',label:'⏳',id:id,loc:loc};closeNf()}
  else{r=p.r;code=r.bc;loc=r.loc;id=Object.keys(r.ids)[0];brand=$('brand').value}
  r.busy='מעלה ומפענח את התווית…';render();
  toB64(f,1600,.85).then(function(b){return run('lbl_sj_unknown',[S.ses,J.job,{act:'label',id:id,bc:code,loc:loc,brand:brand,b64:b,prod:prod}])})
