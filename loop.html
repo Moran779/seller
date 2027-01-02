@@ -64,6 +64,7 @@ select,input{font:inherit;font-size:17px;width:100%;padding:10px 12px;border:1px
 #infC .g{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}#infC .g label{font-size:13px;color:#5b6b7b;min-width:0}#infC .g .w{grid-column:1/-1}#infC .g input,#infC .g select{font:inherit;font-size:18px;text-align:right;direction:rtl;padding:8px;min-height:48px;margin:2px 0 4px;width:100%;border:1.5px solid #8fa6bd;border-radius:10px;background:#fff;color:#16324f}#infC .g .l{direction:ltr;text-align:left}#infC .ck{display:flex;gap:10px;align-items:center;font-size:15px;margin:8px 0;min-height:44px}#infC .ck input{width:26px;height:26px;margin:0;flex:none}
 #lbv{position:fixed;inset:0;background:#000;z-index:66;overflow:auto;-webkit-overflow-scrolling:touch}#lbv img{display:block;width:100%;height:auto}#lbv.z img{width:260%;max-width:none}#lbvX{position:fixed;top:10px;left:10px;z-index:67;min-width:56px;min-height:56px;font-size:22px;border:0;border-radius:14px;background:#fff;color:#16324f}#lbvT{color:#fff;text-align:center;padding:30vh 16px;font-size:18px}
 #infB{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}#infB button{margin:0;min-height:56px;font-size:17px}#infB .w{grid-column:1/-1}
+html.lk{overflow:hidden;overscroll-behavior:none}#inf,#inf .box,#nf,#nf .box,#src,#lbv{overscroll-behavior:contain}#inf .box{max-height:92%}#nf .box{max-height:100%}
 </style></head><body>
 <header id="hd" class="hide"><div class="hr"><b id="who">📲 קליטה רציפה למחשב</b><span id="net"></span><button id="bOut">יציאה</button></div><div id="pinB" class="hide"><span id="pinT"></span><button id="pinX" type="button" aria-label="סיום הוספה לדגם">✕</button></div></header>
 <section id="login" class="hide"><h2 style="margin:4px 0">📲 קליטה רציפה למחשב</h2><p style="margin:4px 0">בחר את שמך והקלד את הקוד האישי:</p>
@@ -128,6 +129,11 @@ function ls(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)|
 var VV=window.visualViewport;
 function msgPos(){var m=$('msg'),kb=!!VV&&window.innerHeight-VV.height*(VV.scale||1)>120;m.style.top=kb?(VV.offsetTop+8)+'px':'';m.style.bottom=kb?'auto':''}
 if(VV)['resize','scroll'].forEach(function(e){VV.addEventListener(e,msgPos)});
+// חלון פתוח = רק הוא נגלל, הרשימה שמאחור נעולה במקומה. כשהמקלדת פתוחה החלון מתכווץ לחלק הנראה, כדי שהכפתורים בתחתית יישארו נגישים (2.1.2027)
+var POPS=['inf','nf','src','lbv'];
+function popPos(){var on=false,kb=!!VV&&window.innerHeight-VV.height*(VV.scale||1)>120;POPS.forEach(function(i){var p=$(i),o=!p.classList.contains('hide');on=on||o;if(i==='lbv')return;p.style.top=o&&kb?VV.offsetTop+'px':'';p.style.bottom=o&&kb?'auto':'';p.style.height=o&&kb?VV.height+'px':''});document.documentElement.classList.toggle('lk',on);return on&&kb}
+if(window.MutationObserver){var popO=new MutationObserver(popPos);POPS.forEach(function(i){popO.observe($(i),{attributes:true,attributeFilter:['class']})})}
+if(VV){VV.addEventListener('scroll',popPos);VV.addEventListener('resize',function(){var a=document.activeElement;if(popPos()&&a&&a.closest&&a.closest('#inf .box,#nf .box'))a.scrollIntoView({block:'nearest'})})}
 var tm;function msg(t,e){var m=$('msg');m.textContent=t;m.className='msg'+(e?' e':'');m.style.display='block';msgPos();clearTimeout(tm);tm=setTimeout(function(){m.style.display='none'},e?6000:3000)}
 function run(action,args){return fetch(API,{method:'POST',body:JSON.stringify({action:action,args:args})}).then(function(r){return r.json()}).then(function(r){if(!r||!r.ok)throw new Error(r&&r.error||'שגיאה מהשרת');if(r.data&&r.data.ok===false){var e=new Error(r.data.error||'שגיאה');e.data=r.data;throw e}return r.data},function(e){if(e&&e.data)throw e;var x=new Error(e&&e.message&&!/fetch/i.test(e.message)?e.message:'אין חיבור לשרת – בדוק אינטרנט ונסה שוב');x.net=true;throw x})}
 var S={ses:ls('lbl_ses'),user:ls('lbl_user')};
